@@ -1,0 +1,203 @@
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{hyperref}
+\usepackage{booktabs}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Hvec}{\vec{H}}
+\newcommand{\R}{\mathbb{R}}
+
+\title[Real-Rootedness and Interlacing for Genus $2$ One-Point Monotone Hurwitz Numbers]{Real-Rootedness and Strict Interlacing for Genus $2$ One-Point Deformed Monotone Hurwitz Numbers}
+
+\author{Khaled Abdelli}
+\address{Batna, Algeria}
+\email{khaledabdelli2002@gmail.com}
+
+\date{December 2026}
+
+\subjclass[2020]{05A15, 26C10, 33C45}
+\keywords{Deformed monotone Hurwitz numbers, real-rooted polynomials, interlacing roots, Legendre polynomials, Gegenbauer polynomials, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+Coulter, Do, and Moskovsky (Canadian J.\ Math.\ 2025) introduced one-parameter deformations $\Hvec^t_{g,n}(\mu)$ of monotone Hurwitz numbers and conjectured (Conjectures~3.13 and~3.14) that for all $g \ge 0$, $n \ge 1$, and partitions $\mu$, the polynomial $\Hvec^t_{g,n}(\mu)$ is real-rooted with non-positive roots and satisfies consecutive interlacing in each part of $\mu$. In the one-point case $n=1$, they proved these conjectures for $g=0$ and $g=1$. We prove both conjectures unconditionally for genus $g=2$ and all degrees $d \ge 2$, together with the cross-genus interlacing $\Hvec^t_{2,1}(d) \ll \Hvec^t_{1,1}(d+1)$. Our proof derives an exact Legendre-derivative closed form for the M\"obius-transformed polynomials $J_{2,n}(x)$, links $J_{2,m}$ to the Gegenbauer polynomial $F_{m+1} = P_{m+3}''$ via an exact differential identity, establishes a purely algebraic root bound $|r| < \sqrt{c_m/(c_m+6)}$ for $F_{m+1}$ using a concave-parabola induction on the monic three-term recurrence, and lifts cross-interlacing to consecutive genus-$2$ interlacing by induction. Every step of the proof has been formally verified in Lean~4 with Mathlib (zero \texttt{sorry}s, standard axioms only).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+In their study of integration on complex Grassmannians and monotone Hurwitz theory, Coulter, Do, and Moskovsky~\cite{CDM25} defined the deformed monotone Hurwitz polynomials $\Hvec^t_{g,n}(\mu) \in \mathbb{Q}[t]$ and proved that the one-point polynomials $\Hvec^t_{g,1}(d)$ satisfy the exact recursion~\cite[Theorem~3.12]{CDM25}
+\begin{equation}\label{eq:cdm-rec}
+  d^2 \Hvec^t_{g,1}(d)
+  = (d-1)(2d-3)(t+1)\Hvec^t_{g,1}(d-1)
+  - (d-2)(d-3)(t-1)^2 \Hvec^t_{g,1}(d-2)
+  + \mathbf{1}_{g \ge 1}\, d^2(d-1)^2 \Hvec^t_{g-1,1}(d)
+\end{equation}
+for all $g \ge 0$ and $d \ge 3$, with initial values $\Hvec^t_{0,1}(1)=1$, $\Hvec^t_{g,1}(1)=0$ for $g \ge 1$, and $\Hvec^t_{g,1}(2) = \frac{1}{2} t$ for all $g \ge 0$.
+
+Coulter, Do, and Moskovsky conjectured~\cite[Conjectures~3.13 and~3.14]{CDM25} that $\Hvec^t_{g,n}(\mu)$ has only non-positive real roots and that consecutive polynomials interlace. In the one-point case $n=1$, they established these conjectures for $g=0$ and $g=1$ via Legendre-derivative representations after a M\"obius change of variable. The genus $g \ge 2$ one-point cases remained open (also recorded on Per Alexandersson's Symmetric Functions Catalog~\cite{SymCat}).
+
+\begin{theorem}[Main Theorem --- \cite{CDM25}, Conjectures~3.13--3.14 for $(g,n)=(2,1)$]\label{thm:main}
+For every integer $d \ge 2$:
+\begin{enumerate}
+  \item \emph{(Real-rootedness)} The polynomial $\Hvec^t_{2,1}(d)$ has degree $d-1$, positive leading coefficient, and $d-1$ simple non-positive real roots: one root at $t=0$ and $d-2$ strictly negative roots $\tau_0^{(d)} < \tau_1^{(d)} < \dots < \tau_{d-3}^{(d)} < 0$.
+  \item \emph{(Strict consecutive interlacing)} The strictly negative roots of $\Hvec^t_{2,1}(d)$ and $\Hvec^t_{2,1}(d+1)$ strictly interlace:
+  \[
+    \tau_0^{(d+1)} < \tau_0^{(d)} < \tau_1^{(d+1)} < \tau_1^{(d)} < \dots < \tau_{d-3}^{(d)} < \tau_{d-2}^{(d+1)} < 0,
+  \]
+  and hence $\Hvec^t_{2,1}(d) \ll \Hvec^t_{2,1}(d+1)$ (with shared simple root at $t=0$).
+  \item \emph{(Cross-genus interlacing)} The strictly negative roots of $\Hvec^t_{2,1}(d)$ strictly interlace those of $\Hvec^t_{1,1}(d+1)$.
+\end{enumerate}
+\end{theorem}
+
+\section{M\"obius Transformation and Legendre-Derivative Closed Forms}
+
+For $g \in \{0,1,2\}$ and $n = d - 2 \ge 0$, define the transformed polynomials $J_{g,n}(x) \in \mathbb{Q}[x]$ by the recursion $J_{g,0}(x) = 1$, $J_{0,1}(x) = x$, $J_{1,1}(x) = 5x$, $J_{2,1}(x) = 21x$, and for all $n \ge 0$,
+\begin{equation}\label{eq:J-rec}
+  (n+4) J_{g,n+2}(x) = (2n+5) x J_{g,n+1}(x) - (n+1) J_{g,n}(x)
+  + \mathbf{1}_{g \ge 1} (n+4)(n+3)^2 J_{g-1,n+2}(x).
+\end{equation}
+A direct induction on $n$ from~\eqref{eq:cdm-rec} shows that for every $t \neq 1$,
+\begin{equation}\label{eq:mobius}
+  \Hvec^t_{g,1}(n+2) = \frac{t(t-1)^n}{n+2}\, J_{g,n}\!\left(\frac{t+1}{t-1}\right).
+\end{equation}
+The M\"obius map $t(x) = \frac{x+1}{x-1}$ is a strictly decreasing bijection from $(-1,1)$ onto $(-\infty, 0)$, with inverse $x(t) = \frac{t+1}{t-1}$. Thus Theorem~\ref{thm:main} is equivalent to proving that each $J_{2,n}$ has $n$ simple roots in $(-1,1)$ with positive leading coefficient and satisfies $J_{2,n} \ll J_{2,n+1}$ (and $J_{2,n} \ll J_{1,n+1}$).
+
+Let $P_m(x)$ denote the $m$-th Legendre polynomial, defined by $P_0(x)=1$, $P_1(x)=x$, and $(m+2)P_{m+2}(x) = (2m+3)x P_{m+1}(x) - (m+1)P_m(x)$. Differentiating the standard Legendre identities $k$ times yields, for all $k, m \ge 0$:
+\begin{align}
+  P_{m+2}^{(k+1)} - P_m^{(k+1)} &= (2m+3) P_{m+1}^{(k)}, \label{eq:L1}\\
+  x P_{m+1}^{(k+1)} - P_m^{(k+1)} &= (m+1-k) P_{m+1}^{(k)}, \label{eq:L2}\\
+  P_{m+1}^{(k+1)} - x P_m^{(k+1)} &= (m+1+k) P_m^{(k)}, \label{eq:L3}\\
+  (1-x^2) P_m^{(k+2)} - 2(k+1) x P_m^{(k+1)} + (m-k)(m+k+1) P_m^{(k)} &= 0, \label{eq:L4}\\
+  (m+2-k) P_{m+2}^{(k)} &= (2m+3) x P_{m+1}^{(k)} - (m+1+k) P_m^{(k)}. \label{eq:3T}
+\end{align}
+
+\begin{proposition}[Exact Legendre-derivative closed forms]\label{prop:closed-forms}
+For every integer $n \ge 0$:
+\begin{align}
+  J_{0,n}(x) &= \frac{2}{(n+1)(n+2)}\, P_{n+1}^{(1)}(x), \label{eq:J0}\\
+  J_{1,n}(x) &= \frac{1}{3}\, P_{n+2}^{(2)}(x), \label{eq:J1}\\
+  J_{2,n}(x) &= \frac{5n^2+27n+40}{180}\, P_{n+3}^{(3)}(x) - \frac{1}{45}\, P_{n+4}^{(4)}(x). \label{eq:J2}
+\end{align}
+Moreover, writing $c_n := \frac{5n^2+23n+12}{4}$ and $F_{n+1}(x) := P_{n+3}^{(2)}(x) = 3 J_{1,n+1}(x)$, we have the $\theta$-operator form and exact differential identity
+\begin{align}
+  45\, J_{2,n}(x) &= c_n\, P_{n+3}^{(3)}(x) - x\, P_{n+3}^{(4)}(x), \label{eq:J2-theta}\\
+  45(1-x^2)\, J_{2,n}(x) &= \big(c_n(1-x^2) - 6 x^2\big) F_{n+1}'(x) + (n+1)(n+6)\, x\, F_{n+1}(x). \label{eq:J2-ode}
+\end{align}
+In particular, $\deg J_{2,n} = n$ and the leading coefficient of $J_{2,n}$ is strictly positive.
+\end{proposition}
+
+\begin{proof}
+Formulas~\eqref{eq:J0} and~\eqref{eq:J1} follow by induction on $n$ from~\eqref{eq:3T}, \eqref{eq:L1}, and~\eqref{eq:L2} (as in~\cite{CDM25}). For~\eqref{eq:J2}, the base cases $n=0,1$ hold directly from $P_3^{(3)}=15$, $P_4^{(3)}=105x$, $P_4^{(4)}=105$, $P_5^{(4)}=945x$. For the inductive step $n \mapsto n+2$, multiplying~\eqref{eq:J-rec} by $180$ and substituting the inductive hypothesis reduces the claim to the exact linear combination
+\begin{align*}
+  &\quad 4\,\bigl[(n+2)P_{n+6}^{(4)} - (2n+11)x P_{n+5}^{(4)} + (n+9)P_{n+4}^{(4)}\bigr] \\
+  &\quad + 8\,\bigl[P_{n+6}^{(4)} - P_{n+4}^{(4)} - (2n+11)P_{n+5}^{(3)}\bigr]
+         + 24\,\bigl[x P_{n+5}^{(4)} - P_{n+4}^{(4)} - (n+2)P_{n+5}^{(3)}\bigr] \\
+  &\quad - B_n\,\bigl[P_{n+5}^{(3)} - P_{n+3}^{(3)} - (2n+9)P_{n+4}^{(2)}\bigr]
+         - G_n\,\bigl[x P_{n+4}^{(3)} - P_{n+3}^{(3)} - (n+2)P_{n+4}^{(2)}\bigr] = 0,
+\end{align*}
+where $B_n = 5n^3+67n^2+262n+320$ and $G_n = -(10n^3+99n^2+329n+360)$; each bracketed expression vanishes identically by~\eqref{eq:3T}, \eqref{eq:L1}, and~\eqref{eq:L2}.
+
+Substituting $P_{n+4}^{(4)} = x P_{n+3}^{(4)} + (n+7) P_{n+3}^{(3)}$ (identity~\eqref{eq:L3} with $k=3$, $m=n+3$) into~\eqref{eq:J2} gives~\eqref{eq:J2-theta}. Multiplying~\eqref{eq:J2-theta} by $(1-x^2)$ and eliminating $(1-x^2) P_{n+3}^{(4)}$ using~\eqref{eq:L4} with $k=2$, $m=n+3$ yields~\eqref{eq:J2-ode}. Finally, comparing the coefficient of $x^n$ in~\eqref{eq:J2-theta} gives $\operatorname{lc}(J_{2,n}) = \frac{5n^2+19n+12}{180}\,\operatorname{lc}(P_{n+3}^{(3)}) > 0$.
+\end{proof}
+
+\section{Purely Algebraic Root Bound for $F_{m+1} = P_{m+3}''$}
+
+Let $p_k(x) := F_k(x)/\operatorname{lc}(F_k)$ be the monic rescaling of $F_k = P_{k+2}^{(2)}$. From~\eqref{eq:3T} with $k=2$, the polynomials $p_k$ satisfy the monic orthogonal polynomial recurrence $p_0(x)=1$, $p_1(x)=x$, and
+\begin{equation}\label{eq:monic-rec}
+  p_{k+1}(x) = x\, p_k(x) - b_k\, p_{k-1}(x), \qquad b_k := \frac{k(k+4)}{(2k+3)(2k+5)} \in \Bigl(0, \frac{1}{4}\Bigr) \quad (k \ge 1).
+\end{equation}
+In particular, $p_k(-x) = (-1)^k p_k(x)$, $p_k(1) > 0$, and by the standard Sturm-sequence induction on~\eqref{eq:monic-rec}, $F_k$ has $k$ simple roots in $(-1,1)$ strictly interlacing those of $F_{k+1}$.
+
+\begin{lemma}[Algebraic root bound]\label{lem:root-bound}
+For every $m \ge 1$, every root $r$ of $F_{m+1}(x) = P_{m+3}^{(2)}(x)$ satisfies
+\[
+  r^2 < \frac{c_m}{c_m + 6}, \qquad\text{i.e.,}\qquad c_m(1-r^2) - 6 r^2 > 0,
+\]
+where $c_m = \frac{5m^2+23m+12}{4}$.
+\end{lemma}
+
+\begin{proof}
+Set $M := \sqrt{\frac{c_m}{c_m+6}} \in (0,1)$. By parity $p_{m+1}(-x) = (-1)^{m+1} p_{m+1}(x)$, it suffices to show $p_{m+1}(x) > 0$ for all $x \ge M$.
+
+For $m=1$, we have $p_2(x) = x^2 - \frac{1}{7}$ and $c_1 = 10$, so $M^2 = \frac{5}{8} > \frac{1}{7}$, giving $p_2(x) > 0$ for $x \ge M$.
+
+For $m \ge 2$, define the discrete concave parabola $L_k := (k+1)(m+2-k)$ for $0 \le k \le m+1$, which satisfies $L_k > 0$ and $2L_k - L_{k+1} = L_{k-1} + 2$. We prove by induction on $k \in \{0,1,\dots,m+1\}$ that for all $x \ge M$,
+\[
+  p_k(x) > 0 \qquad\text{and}\qquad p_k(x) \ge \frac{M}{2}\frac{L_k}{L_{k-1}}\, p_{k-1}(x) \quad (k \ge 1).
+\]
+For $k=0$, $p_0(x)=1>0$. For $k=1$, $L_1/L_0 = \frac{2(m+1)}{m+2} < 2$, so $p_1(x) = x \ge M > \frac{M}{2}\frac{L_1}{L_0}\, p_0(x)$. For the step $k \to k+1$ ($1 \le k \le m$), the recurrence~\eqref{eq:monic-rec} and the inductive hypothesis yield
+\[
+  p_{k+1}(x) \ge \left(M - \frac{2 b_k}{M}\frac{L_{k-1}}{L_k}\right) p_k(x).
+\]
+Thus it suffices to verify $M - \frac{2b_k}{M}\frac{L_{k-1}}{L_k} \ge \frac{M}{2}\frac{L_{k+1}}{L_k}$, which is equivalent to
+\[
+  M^2(2 L_k - L_{k+1}) \ge 4 b_k L_{k-1} \iff M^2(L_{k-1}+2) \ge 4 b_k L_{k-1}.
+\]
+Since $4 b_k < 1$, it suffices that $(1 - M^2) L_{k-1} \le 2 M^2$, i.e., $3 L_{k-1} \le c_m$. By AM--GM, $4 L_{k-1} = 4k(m+3-k) \le (m+3)^2$, and hence
+\[
+  4(c_m - 3 L_{k-1}) \ge (5m^2 + 23m + 12) - 3(m+3)^2 = 2m^2 + 5m - 15 \ge 3 > 0
+\]
+for all $m \ge 2$. Therefore $p_{m+1}(x) > 0$ for all $x \ge M$, completing the proof.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:main}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+We first prove cross-interlacing $J_{2,m} \ll J_{1,m+1}$ for all $m \ge 0$. The case $m=0$ is immediate ($J_{2,0}=1$, $J_{1,1}=5x$). For $m \ge 1$, let $-1 < r_0 < r_1 < \dots < r_m < 1$ be the $m+1$ simple roots of $F_{m+1} = 3 J_{1,m+1}$. At each $r_j$, identity~\eqref{eq:J2-ode} collapses to
+\[
+  45(1-r_j^2)\, J_{2,m}(r_j) = \big(c_m(1-r_j^2) - 6 r_j^2\big) F_{m+1}'(r_j).
+\]
+Since $1 - r_j^2 > 0$ and $c_m(1-r_j^2) - 6 r_j^2 > 0$ by Lemma~\ref{lem:root-bound}, $J_{2,m}(r_j)$ has the exact same sign as $F_{m+1}'(r_j)$, namely $(-1)^{m-j}$. By the intermediate value theorem on each interval $(r_j, r_{j+1})$ ($0 \le j \le m-1$), $J_{2,m}$ has $m$ simple roots $s_0 < \dots < s_{m-1}$ satisfying $r_0 < s_0 < r_1 < \dots < s_{m-1} < r_m$. Since $\deg J_{2,m} = m$ and $\operatorname{lc}(J_{2,m}) > 0$, this proves $J_{2,m} \ll J_{1,m+1}$ for all $m \ge 0$.
+
+Next we prove $J_{2,m} \ll J_{2,m+1}$ by induction on $m \ge 0$. The base case $m=0$ is immediate ($J_{2,0}=1$, $J_{2,1}=21x$). For the inductive step $m \mapsto m+1$, let $u_0 < \dots < u_{m-1}$ be the roots of $J_{2,m}$, $s_0 < \dots < s_m$ the roots of $J_{2,m+1}$, and $r_0 < \dots < r_{m+1}$ the roots of $J_{1,m+2}$. By the inductive hypothesis $J_{2,m} \ll J_{2,m+1}$ and cross-interlacing $J_{2,m+1} \ll J_{1,m+2}$, at each root $s_j$ ($0 \le j \le m$) of $J_{2,m+1}$:
+\begin{itemize}
+  \item $J_{2,m}(s_j)$ has sign $(-1)^{m-j}$, so $-(m+1) J_{2,m}(s_j)$ has sign $(-1)^{m+1-j}$;
+  \item $J_{1,m+2}(s_j)$ has sign $(-1)^{m+1-j}$, so $(m+4)(m+3)^2 J_{1,m+2}(s_j)$ has sign $(-1)^{m+1-j}$.
+\end{itemize}
+Evaluating~\eqref{eq:J-rec} at $x = s_j$ gives
+\[
+  (m+4)\, J_{2,m+2}(s_j) = -(m+1)\, J_{2,m}(s_j) + (m+4)(m+3)^2\, J_{1,m+2}(s_j),
+\]
+a sum of two terms of the \emph{exact same nonzero sign} $(-1)^{m+1-j}$. Moreover, since $J_{2,m+2} \ll J_{1,m+3}$ already places all $m+2$ roots of $J_{2,m+2}$ inside $(-1,1)$ with $\operatorname{lc}(J_{2,m+2}) > 0$, we have $J_{2,m+2}(1) > 0$ and $(-1)^{m+2} J_{2,m+2}(-1) > 0$. Applying the intermediate value theorem to the $m+2$ intervals $(-1, s_0), (s_0, s_1), \dots, (s_m, 1)$ yields $m+2$ simple roots of $J_{2,m+2}$ strictly interlacing $s_0 < \dots < s_m$.
+
+Finally, applying the M\"obius relation~\eqref{eq:mobius}, each root $r_i \in (-1,1)$ of $J_{2,n}$ maps to the strictly negative root $\tau_{n-1-i} = \frac{r_i+1}{r_i-1} < 0$ of $\Hvec^t_{2,1}(n+2)$, yielding the exact factorization
+\[
+  \Hvec^t_{2,1}(n+2) = \left(\frac{\operatorname{lc}(J_{2,n})}{n+2}\prod_{i=0}^{n-1}(1-r_i)\right) t \prod_{i=0}^{n-1} (t - \tau_i)
+\]
+and preserving strict interlacing under the order-reversing bijection $x \mapsto \frac{x+1}{x-1}$.
+\end{proof}
+
+\begin{remark}[Formal Verification]
+The complete proof of Theorem~\ref{thm:main} (from the recursion~\eqref{eq:cdm-rec} to the final factorizations and strict interlacing statements \texttt{CDM25\_Conj\_3\_13\_genus2} and \texttt{CDM25\_Conj\_3\_14\_genus2}) is formally verified in Lean~4 with Mathlib in \texttt{MonotoneHurwitzG2.lean}, with zero \texttt{sorry}s and relying only on the standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{CDM25}
+X.~Coulter, N.~Do, and E.~Moskovsky,
+\emph{Integration on complex Grassmannians, deformed monotone Hurwitz numbers, and interlacing phenomena},
+Canadian Journal of Mathematics (2025), \href{https://arxiv.org/abs/2308.04015}{\texttt{arXiv:2308.04015}}.
+
+\bibitem{SymCat}
+P.~Alexandersson,
+\emph{The Symmetric Functions Catalog --- Real-rootedness open problems},
+\url{https://www.symmetricfunctions.com/realRootedOpenProblems.htm}.
+\end{thebibliography}
+
+\end{document}

@@ -9,6 +9,7 @@ Every Lean 4 formalization in this repository builds with **zero `sorry`s** and 
 | Directory | SymCat Open Problem | Scope | Lean 4 Main Theorems | Zenodo Preprint (DOI) |
 |---|---|---|---|---|
 | [`binomial-eulerian-interlacing/`](./binomial-eulerian-interlacing/) | Consecutive interlacing of binomial Eulerian polynomials $\tilde{A}_n(t) \ll \tilde{A}_{n+1}(t)$ | **All $n \ge 0$ (full conjecture)** | `binomialEulerian_real_rooted`, `binomialEulerian_strict_interlacing` | [10.5281/zenodo.25161381](https://zenodo.org/records/25161381) |
+| [`monotone-hurwitz-g2/`](./monotone-hurwitz-g2/) | Genus 2 one-point deformed monotone Hurwitz numbers $\vec{H}^t_{2,1}(d)$ ([CDM25] Conjs. 3.13–3.14) | **All $d \ge 2$ (full $(g,n)=(2,1)$ case)** | `CDM25_Conj_3_13_genus2`, `CDM25_Conj_3_14_genus2` | [10.5281/zenodo.25165037](https://zenodo.org/records/25165037) |
 
 ## Earlier SymCat Solutions (Standalone Repositories)
 
