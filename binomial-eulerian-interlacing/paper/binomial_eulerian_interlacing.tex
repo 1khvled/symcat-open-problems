@@ -1,0 +1,64 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Strict Consecutive Interlacing of Binomial Eulerian Polynomials:\\A Formalized Proof in Lean 4}
+\author{Khaled Abdelli}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove that the binomial Eulerian polynomials $\tilde{A}_n(t) = 1 + t \sum_{m=1}^n \binom{n}{m} A_m(t)$ interlace strictly and consecutively: $\tilde{A}_n(t) \ll \tilde{A}_{n+1}(t)$ for all $n \ge 0$, resolving the open interlacing conjecture listed on the Symmetric Functions Catalog (\textit{SymCat}). Our proof combines a two-parameter interlacing triangle $p(m,j)$ for $0 \le j < m$, a binomial convolution representation $p(m,0) = Q_0(m)$ via the Eulerian descent-refined polynomials $E_{m,j}(t)$, and an elementary truncated-polynomial generating-function identity establishing $\sum_{k=0}^n \binom{n}{k} A_k(t)(t-1)^{n-k} = t A_n(t)$ for $n \ge 1$. All results are formally verified in Lean 4 (\texttt{v4.36.0}) with Mathlib, with zero \texttt{sorry}s and relying only on standard axioms.
+\end{abstract}
+
+\section{Introduction}
+The \emph{binomial Eulerian polynomials} $\tilde{A}_n(t)$ (OEIS A046802) are defined combinatorially over permutations $\sigma \in S_n$ by
+\[
+\tilde{A}_n(t) = \sum_{\sigma \in S_n} (1+t)^{\operatorname{fix}(\sigma)} t^{\operatorname{exc}(\sigma)} = 1 + t \sum_{m=1}^n \binom{n}{m} A_m(t),
+\]
+where $A_m(t)$ is the classical $m$-th Eulerian polynomial ($A_0(t)=1$, $A_1(t)=1$, $A_2(t)=1+t$, $\dots$). C.~A.~Athanasiadis conjectured that $\tilde{A}_n(t)$ is real-rooted for all $n \ge 0$, which was proved by J.~Haglund and P.~B.~Zhang~\cite{HZ19} using a multivariate refinement. However, their argument did not yield consecutive interlacing in $n$.
+
+\begin{theorem}[Main Theorem]
+For every $n \ge 0$, $\tilde{A}_n(t)$ has $n$ distinct strictly negative real roots $r_0 < r_1 < \dots < r_{n-1} < 0$, and $\tilde{A}_n(t) \ll \tilde{A}_{n+1}(t)$ strictly: if $s_0 < s_1 < \dots < s_n < 0$ are the roots of $\tilde{A}_{n+1}(t)$, then
+\[
+s_i < r_i < s_{i+1} \qquad \text{for all } 0 \le i < n.
+\]
+\end{theorem}
+
+\section{The Two-Parameter Interlacing System}
+Define polynomials $p(m,j) \in \mathbb{R}[t]$ for $m \ge 1$ and $0 \le j < m$ by $p(1,0) = 1$ and, for $m \ge 1$,
+\[
+p(m+1,0) = (1+t)p(m,0) + \sum_{j=1}^{m-1} p(m,j), \qquad p(m+1,j+1) = p(m+1,j) - (1-t)p(m,j) \quad (0 \le j < m).
+\]
+One checks by induction on $m$ that $\deg p(m,j) \le m - 1$ with positive coefficients, $p(m,j)(0) = 1$, $p(m+1,m) = t\,p(m,0)$, and $p(m,0)'(0) > 0$. Using intermediate-value sign alternation at the roots of $p(m,j)$ together with the boundary behavior as $t \to -\infty$ and $t \to 0^-$, we prove inductively that for each $m \ge 2$ the family $\{p(m,j)\}_{0 \le j < m}$ forms a strict interlacing chain of polynomials with $m-1$ distinct negative roots. Since $p(m+1,m) = t\,p(m,0)$, extracting the $j=0$ and $j=m$ members at level $m+1$ yields $p(m,0) \ll p(m+1,0)$ strictly.
+
+\section{Identification with Binomial Eulerian Polynomials}
+Let $E_{m,j}(t)$ ($1 \le m$, $0 \le j < m$) denote the refined Eulerian polynomials defined by $E_{1,0}(t) = 1$ and $E_{m+1,j}(t) = t \sum_{k < j} E_{m,k}(t) + \sum_{j \le k < m} E_{m,k}(t)$, so that $A_m(t) = E_{m+1,0}(t)$. Setting
+\[
+Q_0(m) = \sum_{b=0}^{m-1} \binom{m-1}{b} t^b E_{m-b,0}(t), \qquad Q_j(m) = \sum_{a=0}^{j-1}\sum_{b=0}^{m-1-j} \binom{j-1}{a}\binom{m-1-j}{b} t^{a+b} E_{m-a-b,j-a}(t),
+\]
+Pascal's identity and the stars-and-bars identity $\sum_{a=0}^c \binom{A+a}{a}\binom{B-a}{c-a} = \binom{A+B+1}{c}$ show that $Q_0, Q_j$ satisfy the exact same recurrences as $p(m,0), p(m,j)$, hence $p(n+1,0) = Q_0(n+1) = \sum_{b=0}^n \binom{n}{b} t^b A_{n-b}(t)$.
+
+Finally, using the truncated polynomial $G_{N,m,j}(t) = \sum_{r=0}^N r^j (r+1)^{m-1-j} t^r$, we verify $(1-t)^m G_{N,m,j}(t) \equiv E_{m,j}(t) \pmod{t^{N+1}}$, which immediately implies the polynomial identity
+\[
+\sum_{k=0}^n \binom{n}{k} A_k(t)(t-1)^{n-k} = t A_n(t) \qquad (n \ge 1).
+\]
+Expanding $t^{n-k} = (1 + (t-1))^{n-k}$ in $Q_0(n+1) = \sum_{k=0}^n \binom{n}{k} t^{n-k} A_k(t)$ and swapping the order of summation yields $Q_0(n+1) = 1 + t \sum_{m=1}^n \binom{n}{m} A_m(t) = \tilde{A}_n(t)$.
+
+\section{Formal Verification in Lean 4}
+The entire proof is formalized in \texttt{BinomialEulerianInterlacing.lean} (2,073 lines, Lean 4 \texttt{v4.36.0} + Mathlib), with zero \texttt{sorry}s and using only the standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\begin{thebibliography}{9}
+\bibitem{HZ19} J.~Haglund and P.~B.~Zhang, \emph{Real-rootedness of variations of Eulerian polynomials}, Adv.\ Appl.\ Math.\ \textbf{109} (2019), 38--54.
+\end{thebibliography}
+
+\end{document}
