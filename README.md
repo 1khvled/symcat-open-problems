@@ -1,9 +1,41 @@
 # SymCat Open Problems — Formalized Solutions in Lean 4
 
-This repository collects formally verified solutions (Lean 4 `v4.36.0` + Mathlib, zero `sorry`s, standard axioms `[propext, Classical.choice, Quot.sound]` only), independent Python verification scripts, and LaTeX preprints for open conjectures from Per Alexandersson's [SymCat Real-Rootedness Open Problems](https://www.symmetricfunctions.com/realRootedOpenProblems.htm).
+Formally verified solutions in **Lean 4 (`v4.36.0` + Mathlib)**, independent Python verification scripts, and LaTeX preprints for open conjectures from Per Alexandersson's [Symmetric Functions Catalog (SymCat) — Open Problems on Real-Rootedness](https://www.symmetricfunctions.com/realRootedOpenProblems.htm).
 
-## Solved Problems
+Every Lean 4 formalization in this repository builds with **zero `sorry`s** and depends **only on the three standard axioms** `[propext, Classical.choice, Quot.sound]`. All code is released under the [MIT License](./LICENSE) for easy porting into the [RealRooted](https://github.com/PerAlexandersson/RealRooted) library.
 
-| Directory | Problem | Lean 4 Main Theorems |
-|---|---|---|
-| [`binomial-eulerian-interlacing/`](./binomial-eulerian-interlacing/) | Consecutive interlacing of binomial Eulerian polynomials $\tilde{A}_n(t) \ll \tilde{A}_{n+1}(t)$ | `binomialEulerian_real_rooted`, `binomialEulerian_strict_interlacing` |
+## Solved Problems in This Repository
+
+| Directory | SymCat Open Problem | Scope | Lean 4 Main Theorems | Zenodo Preprint (DOI) |
+|---|---|---|---|---|
+| [`binomial-eulerian-interlacing/`](./binomial-eulerian-interlacing/) | Consecutive interlacing of binomial Eulerian polynomials $\tilde{A}_n(t) \ll \tilde{A}_{n+1}(t)$ | **All $n \ge 0$ (full conjecture)** | `binomialEulerian_real_rooted`, `binomialEulerian_strict_interlacing` | [10.5281/zenodo.25161381](https://zenodo.org/records/25161381) |
+
+## Earlier SymCat Solutions (Standalone Repositories)
+
+| Problem | Repository | Zenodo Preprint (DOI) | SymCat Status |
+|---|---|---|---|
+| Ordered set partitions with big blocks ($O_{n,2}(t)$ and $j=3$ no 2-blocks) | [`1khvled/ordered-big-blocks`](https://github.com/1khvled/ordered-big-blocks) | [10.5281/zenodo.24835198](https://doi.org/10.5281/zenodo.24835198) | Credited on SymCat |
+| $b$-parking-function polytopes ([HLTV26] Conj. 8.1, $n \le 6$; Lean 4 for $n=3,4$) | [`1khvled/b-parking-magic`](https://github.com/1khvled/b-parking-magic) | [10.5281/zenodo.25154714](https://zenodo.org/records/25154714) | Cited on SymCat |
+| Deformed monotone Hurwitz numbers ([CDM25] Conjs. 3.13–3.14 for $(g,n)=(0,2)$) | [`1khvled/monotone-hurwitz-02`](https://github.com/1khvled/monotone-hurwitz-02) | [10.5281/zenodo.25156047](https://zenodo.org/records/25156047) | Added to SymCat & porting to `RealRooted` |
+
+## Repository Layout
+
+Each problem lives in its own self-contained directory:
+
+```text
+<problem-slug>/
+├── <MainProof>.lean          # Self-contained Lean 4 + Mathlib proof (zero sorrys)
+├── lakefile.toml             # Lean 4 package config
+├── lean-toolchain            # leanprover/lean4:v4.36.0
+├── lake-manifest.json        # Pinned Mathlib commit
+├── paper/
+│   ├── <preprint>.tex        # LaTeX source
+│   └── <preprint>.pdf        # Compiled preprint PDF
+├── scripts/
+│   └── verify_*.py           # Independent numerical/symbolic verification
+└── README.md                 # Problem statement, proof outline, and build guide
+```
+
+## License
+
+MIT License — see [`LICENSE`](./LICENSE).
