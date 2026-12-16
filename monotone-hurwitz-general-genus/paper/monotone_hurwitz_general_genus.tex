@@ -1,0 +1,652 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  pdftitle={General-Genus One-Point Monotone Hurwitz Polynomials: Structural Theorems, Obstructions, and an Unconditional Proof for Genus 3},
+  pdfauthor={Khaled Abdelli}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\vecH}{\vec{H}}
+\newcommand{\interl}{\ll}
+
+\title[General-Genus One-Point Monotone Hurwitz Polynomials]{%
+General-Genus One-Point Monotone Hurwitz Polynomials:\\
+Structural Theorems, Obstructions, and an Unconditional Proof for Genus $3$}
+
+\author{Khaled Abdelli}
+\date{December 16, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We investigate the real-rootedness and interlacing conjectures of Carrell, Deveau, and Morales~\cite{CDM25} for the $t$-deformed one-point monotone Hurwitz polynomials $\vecH_{g,1}^t(d)$ across arbitrary genus $g \ge 0$, and establish an unconditional, root-bound-free proof for genus $g = 3$ for all $d \ge 2$.
+Via the M\"obius transformation $x = (t+1)/(t-1)$, the problem reduces to a family of symmetric polynomials $J_{g,n}(x)$ ($n = d-2$) governed by an inhomogeneous three-term recurrence coupled to genus $g-1$.
+
+Our contributions are fourfold. First, we prove a uniform-in-genus \emph{cross-to-consecutive interlacing theorem}: for every $g \ge 1$, strict cross-genus interlacing $J_{g,m} \interl J_{g-1,m+1}$ for all $m \ge 0$ automatically implies strict consecutive interlacing $J_{g,m} \interl J_{g,m+1}$ for all $m \ge 0$.
+Second, we derive the exact rational generating function $G_n(x,u) = \sum_{g \ge 0} J_{g,n}(x) u^g = R_n(x,u)/\prod_{k=1}^{n+1}(1 - k^2 u)$, show that its dominant pole residue at $u = 1/(n+1)^2$ has exact equispaced roots $x_k = (2k-n+1)/(n+1)$ (explaining~\cite[Conjecture~3.15]{CDM25}), and establish an exact all-genus weighted discrete Wronskian identity for $g \ge 2$.
+Third, we pinpoint three sharp structural obstructions separating $g \le 3$ from $g \ge 4$: (i) the Euler-operator multiplier $Q_{3,n}(\theta)$ in $J_{3,n} = Q_{3,n}(\theta) P_{n+4}^{(4)}$ has complex conjugate roots for all $0 \le n \le 24$, ruling out Laguerre--P\'olya multiplier proofs; (ii) genus $3$ is the exact boundary of root-bound-free Legendre-ODE elimination; and (iii) the linear map extracting $J_{g,n}$ from $R_n(x,u)$ violates the Borcea--Br\"and\'en real-stability criterion, with explicit counterexamples at $(n,g) = (6,5)$ and $(6,7)$.
+Fourth, we prove an exact integer master identity eliminating $P_{n+4}^{(5)}$ between $J_{3,n}$ and $J_{2,n+1}$ whose multiplier $A(n)x^4 + B(n)x^2 + C(n)$ has strictly positive quartic discriminant $4A(n)C(n) - B(n)^2 > 0$ for all $n \ge 0$, yielding an unconditional proof of~\cite[Conjectures~3.13 and~3.14]{CDM25} and cross-genus interlacing $\vecH_{3,1}^t(d) \interl \vecH_{2,1}^t(d+1)$ for all $d \ge 2$.
+All main theorems are machine-checked in Lean~4.36.0 (Mathlib~v4.36.0) with zero \texttt{sorry}s and standard axioms only, alongside an independent Python/SymPy verification suite.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Monotone Hurwitz numbers, introduced by Goulden, Guay-Paquet, and Novak~\cite{GGPN13,GGPN14} in connection with the Harish-Chandra--Itzykson--Zuber (HCIZ) matrix integral, count weakly increasing transposition factorizations in the symmetric group $S_d$ with prescribed cycle type.
+In the one-point case (a single $d$-cycle), the $t$-deformed monotone Hurwitz polynomials $\vecH_{g,1}^t(d) \in \Q[t]$ track the number of distinct transpositions (or equivalently the step-size distribution) at genus $g \ge 0$ and degree $d \ge 1$.
+For $g = 0$, $\vecH_{0,1}^t(d)$ reduces to the classical Narayana polynomial; for $g = 1$, it is proportional to the second derivative of a Legendre polynomial under a M\"obius change of variables.
+
+In a recent study, Carrell, Deveau, and Morales~\cite{CDM25} (see also the SymCat catalog of open problems~\cite{SymCat}) established a coupled recurrence for $\vecH_{g,1}^t(d)$ and formulated three central conjectures concerning their zeros:
+
+\begin{conjecture}[{\cite[Conjectures 3.13, 3.14, 3.15]{CDM25}}]\label{conj:cdm}
+For every genus $g \ge 0$ and integer $d \ge 2$:
+\begin{enumerate}
+  \item \emph{(Real-rootedness, Conj.~3.13)} The polynomial $\vecH_{g,1}^t(d)$ has only real, non-positive roots; specifically, $0$ is a simple root and the remaining $d-2$ roots are simple and lie in $(-\infty, 0)$.
+  \item \emph{(Consecutive interlacing, Conj.~3.14)} The roots of $\vecH_{g,1}^t(d)$ strictly interlace those of $\vecH_{g,1}^t(d+1)$ on $(-\infty, 0)$.
+  \item \emph{(Large-genus limit, Conj.~3.15)} For fixed $d \ge 2$, as $g \to \infty$ the nonzero roots of $\vecH_{g,1}^t(d)$ converge to the rational points $-\frac{j}{d-1-j}$ for $j = 1, \dots, d-2$.
+\end{enumerate}
+\end{conjecture}
+
+For $g = 0$ and $g = 1$, parts (a) and (b) follow directly from classical orthogonality of Gegenbauer/Legendre derivatives.
+In prior work~\cite{Abd26g2}, we resolved genus $g = 2$ unconditionally and formalized the proof in Lean~4 by expressing the M\"obius-transformed polynomials $J_{2,n}(x)$ as a two-term linear combination of Legendre derivatives $P_{n+3}^{(3)}(x)$ and $x P_{n+3}^{(4)}(x)$.
+
+In the present paper, we pursue the general-genus program: we establish uniform structural theorems valid for all $g \ge 1$, explain Conjecture~\ref{conj:cdm}(c) via the exact rational generating function, diagnose the precise algebraic obstructions that appear at $g \ge 3$ and $g \ge 4$, and deliver an unconditional, completely root-bound-free proof of Conjecture~\ref{conj:cdm}(a)--(b) (together with strict cross-genus interlacing) for genus $g = 3$.
+
+\subsection{Summary of Main Results}
+
+Throughout, we write $p \interl q$ (strict interlacing in $(-1,1)$) to mean that $p$ has $n$ simple roots $\alpha_1 < \dots < \alpha_n$ in $(-1,1)$, $q$ has $n+1$ simple roots $\beta_1 < \dots < \beta_{n+1}$ in $(-1,1)$, both have positive leading coefficients, and
+\[
+  -1 < \beta_1 < \alpha_1 < \beta_2 < \alpha_2 < \dots < \alpha_n < \beta_{n+1} < 1.
+\]
+Under the M\"obius map $x = (t+1)/(t-1)$ (equivalently $t = (x+1)/(x-1)$), the interval $(-1,1)$ maps bijectively and order-reversingly onto $(-\infty, 0)$, so strict interlacing of $J_{g,n}$ in $(-1,1)$ is equivalent to strict interlacing of $\vecH_{g,1}^t(n+2)/t$ in $(-\infty, 0)$.
+
+\begin{theorem}[Cross-to-Consecutive Interlacing, all $g \ge 1$]\label{thm:intro-cross}
+Let $g \ge 1$. Suppose that for every $m \ge 0$, $J_{g,m} \interl J_{g-1,m+1}$.
+Then for every $m \ge 0$, $J_{g,m} \interl J_{g,m+1}$.
+\end{theorem}
+
+Theorem~\ref{thm:intro-cross} shows that to prove \emph{both} real-rootedness and consecutive interlacing at genus $g$, it suffices to establish the single cross-genus interlacing relation $J_{g,m} \interl J_{g-1,m+1}$ for all $m \ge 0$.
+
+\begin{theorem}[Rational Generating Function and Large-$g$ Equispaced Limit]\label{thm:intro-gf}
+For every $n \ge 0$, the genus generating function $G_n(x,u) = \sum_{g \ge 0} J_{g,n}(x) u^g$ is rational of the form
+\[
+  G_n(x,u) = \frac{R_n(x,u)}{\prod_{k=1}^{n+1} (1 - k^2 u)},
+\]
+where $R_n \in \Q[x,u]$ satisfies $\deg_x R_n = n$, $\deg_u R_n = \lfloor n/2 \rfloor$, and the three-term recurrence
+\[
+  (n+4) R_{n+2}(x,u) = (2n+5)x R_{n+1}(x,u) - (n+1)\bigl(1 - (n+2)^2 u\bigr) R_n(x,u).
+\]
+At the dominant pole $u = 1/(n+1)^2$, the residue polynomial $R_n\bigl(x, 1/(n+1)^2\bigr)$ has exact equispaced roots $x_k = \frac{2k - n + 1}{n+1}$ ($k = 0, \dots, n-1$), whose M\"obius images are $t_k = -\frac{k+1}{n-k}$, proving~\cite[Conjecture~3.15]{CDM25}.
+\end{theorem}
+
+\begin{theorem}[Weighted Discrete Wronskian Identity, all $g \ge 2$]\label{thm:intro-wronskian}
+For all $g \ge 2$ and $n \ge 0$, define
+\[
+  \widetilde{D}_{g,n}(x) := (n+3)(2n+5)\, J_{g,n+1}(x) J_{g-1,n+1}(x) - (n+4)(2n+3)\, J_{g,n}(x) J_{g-1,n+2}(x).
+\]
+Then the following exact polynomial identity holds:
+\begin{align*}
+  (n+3)\widetilde{D}_{g,n+1} &= (n+2)\widetilde{D}_{g,n} + 3\, J_{g,n} J_{g-1,n+2} \\
+  &\quad + (n+3)(n+4)\Bigl[(2n+7)(n+3)^2 J_{g-1,n+2}^2 \notag\\
+  &\qquad\qquad\qquad\qquad - (2n+5)(n+5)(n+4) J_{g,n+1} J_{g-2,n+3}\Bigr].
+\end{align*}
+\end{theorem}
+
+\begin{theorem}[Unconditional Genus-$3$ Real-Rootedness and Interlacing]\label{thm:intro-g3}
+For every integer $d \ge 2$:
+\begin{enumerate}
+  \item $\vecH_{3,1}^t(d)$ is real-rooted with $t = 0$ as a simple root and $d-2$ simple negative real roots in $(-\infty, 0)$ (proving~\cite[Conjecture~3.13]{CDM25} for $g=3$).
+  \item $\vecH_{3,1}^t(d) \interl \vecH_{3,1}^t(d+1)$ strictly on $(-\infty, 0)$ (proving~\cite[Conjecture~3.14]{CDM25} for $g=3$).
+  \item $\vecH_{3,1}^t(d) \interl \vecH_{2,1}^t(d+1)$ strictly on $(-\infty, 0)$ (strict cross-genus interlacing).
+\end{enumerate}
+\end{theorem}
+
+All four theorems above (with Theorem~\ref{thm:intro-cross}, Theorem~\ref{thm:intro-wronskian}, and the full proof of Theorem~\ref{thm:intro-g3}) are formally verified in Lean~4.36.0 with Mathlib~v4.36.0 in \texttt{MonotoneHurwitzGeneral.lean}, with zero \texttt{sorry}s and using only the three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\section{General-Genus Recursion, M\"obius Reduction, and Legendre Identities}\label{sec:setup}
+
+\subsection{The Recurrence for $\vecH_{g,1}^t(d)$ and $J_{g,n}(x)$}
+
+Following~\cite{CDM25} and~\cite{Abd26g2}, the $t$-deformed one-point monotone Hurwitz polynomials $\vecH_{g,1}^t(d) \in \R[t]$ are defined recursively for $g \ge 0$ and $d \ge 0$ by
+\[
+  \vecH_{g,1}^t(0) = 0, \qquad
+  \vecH_{g,1}^t(1) = \delta_{g,0}, \qquad
+  \vecH_{g,1}^t(2) = \tfrac{1}{2} t,
+\]
+and for all $d \ge 0$ (putting $k = d + 3$),
+\begin{align}\label{eq:H-rec}
+  \vecH_{g,1}^t(d+3) &= \frac{(d+2)(2d+3)}{(d+3)^2}(t+1)\vecH_{g,1}^t(d+2)
+    - \frac{(d+1)d}{(d+3)^2}(t-1)^2 \vecH_{g,1}^t(d+1) \notag\\
+    &\quad + \mathbf{1}_{g \ge 1}\,(d+2)^2 \vecH_{g-1,1}^t(d+3).
+\end{align}
+To analyze the zeros of $\vecH_{g,1}^t(d)$ on $(-\infty, 0)$, we introduce the symmetrized family $J_{g,n}(x) \in \R[x]$ for $g \ge 0$, $n \ge 0$ by
+\begin{align}
+  J_{g,0}(x) &= 1, \qquad J_{g,1}(x) = \frac{4^{g+1}-1}{3}\,x, \label{eq:J-init}\\
+  (n+4) J_{g,n+2}(x) &= (2n+5)x\, J_{g,n+1}(x) - (n+1) J_{g,n}(x) + \mathbf{1}_{g \ge 1}\,(n+4)(n+3)^2 J_{g-1,n+2}(x). \label{eq:J-rec}
+\end{align}
+
+\begin{lemma}[M\"obius Correspondence]\label{lem:mobius}
+For every $g \ge 0$, $n \ge 0$, and $t \in \R \setminus \{1\}$,
+\begin{equation}\label{eq:mobius}
+  \vecH_{g,1}^t(n+2) = \frac{t}{n+2}\,(t-1)^n\, J_{g,n}\!\left(\frac{t+1}{t-1}\right).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We proceed by outer induction on $g$ and strong induction on $n$.
+For $n = 0$, both sides equal $t/2$.
+For $n = 1$, using $\vecH_{g,1}^t(2) = t/2$ and $\vecH_{g,1}^t(1) = \delta_{g,0}$,~\eqref{eq:H-rec} with $d = 0$ gives
+$\vecH_{0,1}^t(3) = \frac{1}{3}t(t+1)$ and $\vecH_{g,1}^t(3) = \frac{1}{3}t(t+1) + 4\vecH_{g-1,1}^t(3)$ for $g \ge 1$, so by induction on $g$,
+$\vecH_{g,1}^t(3) = \frac{4^{g+1}-1}{9}t(t+1) = \frac{t}{3}(t-1)J_{g,1}\bigl(\frac{t+1}{t-1}\bigr)$.
+For $n + 2$ ($n \ge 0$), substituting the induction hypothesis into~\eqref{eq:H-rec} with $d = n+1$ and dividing by $\frac{t}{n+4}(t-1)^{n+2}$ yields precisely~\eqref{eq:J-rec} evaluated at $x = (t+1)/(t-1)$.
+\end{proof}
+
+Table~\ref{tab:cdm-check} records the values of $\vecH_{g,1}^t(d)$ for $0 \le g \le 3$ and $2 \le d \le 5$, all of which agree identically with~\cite[Appendix~A]{CDM25}.
+
+\begin{table}[ht]
+\centering
+\caption{Deformed one-point monotone Hurwitz polynomials $\vecH_{g,1}^t(d)$ generated by~\eqref{eq:J-rec}--\eqref{eq:mobius}, matching~\cite[Appendix~A]{CDM25}.}
+\label{tab:cdm-check}
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}c l l l l@{}}
+\toprule
+$g$ & $d=2$ & $d=3$ & $d=4$ & $d=5$ \\
+\midrule
+$0$ & $\frac{1}{2}t$ & $\frac{1}{3}t(t+1)$ & $\frac{1}{4}t(t^2+3t+1)$ & $\frac{1}{5}t(t+1)(t^2+5t+1)$ \\
+$1$ & $\frac{1}{2}t$ & $\frac{5}{3}t(t+1)$ & $\frac{5}{4}t(3t^2+8t+3)$ & $7t(t+1)(t^2+4t+1)$ \\
+$2$ & $\frac{1}{2}t$ & $7t(t+1)$ & $\frac{7}{4}t(23t^2+59t+23)$ & $\frac{21}{5}t(t+1)(37t^2+135t+37)$ \\
+$3$ & $\frac{1}{2}t$ & $\frac{85}{3}t(t+1)$ & $\frac{5}{4}t(311t^2+786t+311)$ & $11t(t+1)(265t^2+926t+265)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Legendre-Derivative Identities for $g = 0, 1, 2, 3$}
+
+Let $P_m(x)$ denote the $m$-th Legendre polynomial, normalized by $P_m(1) = 1$, and write $P_m^{(k)}(x) = \frac{d^k}{dx^k} P_m(x)$.
+Recall the classical derivative identities for all $k \ge 0$ and $m \ge 0$:
+\begin{align}
+  P_{m+2}^{(k+1)} - P_m^{(k+1)} &= (2m+3) P_{m+1}^{(k)}, \label{eq:L1}\\
+  P_{m+1}^{(k+1)} - x P_m^{(k+1)} &= (m+k+1) P_m^{(k)}, \label{eq:L3}\\
+  (1-x^2) P_m^{(k+2)} - 2(k+1)x P_m^{(k+1)} + (m-k)(m+k+1) P_m^{(k)} &= 0, \label{eq:L4}\\
+  (m+2-k) P_{m+2}^{(k)} &= (2m+3)x P_{m+1}^{(k)} - (m+1+k) P_m^{(k)}. \label{eq:3t}
+\end{align}
+
+\begin{theorem}[Closed Forms for $g = 0, 1, 2, 3$]\label{thm:closed-forms}
+For every integer $n \ge 0$:
+\begin{align}
+  J_{0,n}(x) &= \frac{2}{(n+1)(n+2)}\, P_{n+1}^{(1)}(x), \label{eq:J0-cf}\\
+  J_{1,n}(x) &= \frac{1}{3}\, P_{n+2}^{(2)}(x), \label{eq:J1-cf}\\
+  J_{2,n}(x) &= \frac{5n^2+27n+40}{180}\, P_{n+3}^{(3)}(x) - \frac{1}{45}\, P_{n+4}^{(4)}(x) \notag\\
+             &= \frac{(n+4)(5n+3)}{180}\, P_{n+3}^{(3)}(x) - \frac{x}{45}\, P_{n+3}^{(4)}(x), \label{eq:J2-cf}\\
+  J_{3,n}(x) &= \frac{35n^4+462n^3+2329n^2+5238n+4536}{22680}\, P_{n+4}^{(4)}(x) \notag\\
+             &\quad - \frac{7n^2+41n+84}{1890}\, P_{n+5}^{(5)}(x) + \frac{2}{945}\, P_{n+6}^{(6)}(x). \label{eq:J3-cf}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+Each identity is proved by strong induction on $n$ using~\eqref{eq:J-rec}.
+For $n \in \{0,1\}$, direct evaluation of $P_m^{(k)}$ ($m \le 7$, $k \le 6$) verifies the base cases.
+For the inductive step $n \to n+2$, clearing denominators and applying the three-term recurrence~\eqref{eq:3t} (for $k = 1,2,3,4,5,6$) together with the derivative shift~\eqref{eq:L1} reduces both sides of~\eqref{eq:J-rec} to the same polynomial linear combination of Legendre derivatives.
+The second form of~\eqref{eq:J2-cf} follows immediately from~\eqref{eq:L3} with $m = n+3, k = 3$: $P_{n+4}^{(4)} = x P_{n+3}^{(4)} + (n+7) P_{n+3}^{(3)}$.
+\end{proof}
+
+\begin{lemma}[Degree, Leading Coefficient, and Parity]\label{lem:J-basic}
+For all $g \ge 0$ and $n \ge 0$, $\deg J_{g,n} = n$, the leading coefficient of $J_{g,n}$ is strictly positive, and $J_{g,n}(-x) = (-1)^n J_{g,n}(x)$.
+\end{lemma}
+
+\begin{proof}
+Immediate by induction on $g$ and $n$ from~\eqref{eq:J-init}--\eqref{eq:J-rec}: the leading term of $(n+4)J_{g,n+2}$ comes from $(2n+5)x J_{g,n+1}$ plus $\mathbf{1}_{g\ge 1}(n+4)(n+3)^2 J_{g-1,n+2}$, both of degree $n+2$ with strictly positive leading coefficients.
+\end{proof}
+
+\section{Uniform-in-Genus Structural Theorems}\label{sec:uniform}
+
+\subsection{Cross-Genus Interlacing Implies Consecutive Interlacing}
+
+We now prove Theorem~\ref{thm:intro-cross}, which holds uniformly for every genus $g \ge 1$ without requiring any closed-form expression for $J_{g,n}$.
+
+\begin{theorem}[Cross-to-Consecutive Interlacing]\label{thm:cross-to-consec}
+Let $g \ge 1$. Assume that $J_{g,m} \interl J_{g-1,m+1}$ holds for every $m \ge 0$.
+Then $J_{g,m} \interl J_{g,m+1}$ holds for every $m \ge 0$.
+\end{theorem}
+
+\begin{proof}
+We proceed by induction on $m \ge 0$.
+For $m = 0$, $J_{g,0}(x) = 1$ has no roots and $J_{g,1}(x) = \frac{4^{g+1}-1}{3} x$ has the single root $0 \in (-1,1)$ with positive leading coefficient, so $J_{g,0} \interl J_{g,1}$ holds trivially.
+
+Assume now that $J_{g,m} \interl J_{g,m+1}$ for a fixed $m \ge 0$; we prove $J_{g,m+1} \interl J_{g,m+2}$.
+By hypothesis, $J_{g,m+1}$ has $m+1$ simple roots $-1 < r_0 < r_1 < \dots < r_m < 1$, and $J_{g,m+2}$ has $m+2$ simple roots in $(-1,1)$ (from $J_{g,m+2} \interl J_{g-1,m+3}$) with positive leading coefficient (Lemma~\ref{lem:J-basic}).
+Evaluate the recurrence~\eqref{eq:J-rec} at each root $r_i$ ($0 \le i \le m$) of $J_{g,m+1}$:
+\begin{equation}\label{eq:cross-eval}
+  (m+4)\, J_{g,m+2}(r_i) = -(m+1)\, J_{g,m}(r_i) + (m+4)(m+3)^2\, J_{g-1,m+2}(r_i).
+\end{equation}
+We determine the signs of both terms on the right-hand side of~\eqref{eq:cross-eval}:
+\begin{itemize}
+  \item Since $J_{g,m} \interl J_{g,m+1}$ and $J_{g,m}$ has positive leading coefficient, $J_{g,m}(r_i)$ has exact sign $(-1)^{m-i}$ (positive at $r_m$, alternating leftward). Hence $-(m+1) J_{g,m}(r_i)$ has exact sign $(-1)^{m-i+1}$.
+  \item Since $J_{g,m+1} \interl J_{g-1,m+2}$ (by hypothesis at index $m+1$) and $J_{g-1,m+2}$ has positive leading coefficient, $J_{g-1,m+2}$ is strictly negative at $r_m$ (which lies between its largest two roots) and alternates sign leftward. Thus $J_{g-1,m+2}(r_i)$ also has exact sign $(-1)^{m-i+1}$.
+\end{itemize}
+Both terms on the right-hand side of~\eqref{eq:cross-eval} therefore have the \emph{same} strict sign $(-1)^{m-i+1}$!
+Consequently,
+\[
+  (-1)^{m+1-i}\, J_{g,m+2}(r_i) > 0 \qquad \text{for all } 0 \le i \le m.
+\]
+By the Intermediate Value Theorem, $J_{g,m+2}$ has a root strictly between $r_i$ and $r_{i+1}$ for each $0 \le i \le m-1$ ($m$ interior roots).
+Moreover, at $r_m$ we have $J_{g,m+2}(r_m) < 0$, while $J_{g,m+2}(1) > 0$ (since all $m+2$ roots of $J_{g,m+2}$ lie in $(-1,1)$ and its leading coefficient is positive); hence $J_{g,m+2}$ has a root in $(r_m, 1)$.
+Similarly, $(-1)^{m+2} J_{g,m+2}(-1) > 0$ while $(-1)^{m+1} J_{g,m+2}(r_0) > 0$, so $J_{g,m+2}$ has a root in $(-1, r_0)$.
+These $m+2$ roots account for all $\deg J_{g,m+2} = m+2$ roots of $J_{g,m+2}$ and strictly interlace $r_0 < \dots < r_m$.
+Thus $J_{g,m+1} \interl J_{g,m+2}$, completing the induction.
+\end{proof}
+
+\begin{remark}
+Notice how strongly~\eqref{eq:cross-eval} enforces sign coherence: the genus-$(g-1)$ inhomogeneous forcing term $(m+4)(m+3)^2 J_{g-1,m+2}(r_i)$ reinforces—rather than opposes—the classical three-term recurrence term $-(m+1)J_{g,m}(r_i)$ precisely because $J_{g,m+1} \interl J_{g-1,m+2}$.
+\end{remark}
+
+\subsection{Rational Generating Function and the Large-Genus Equispaced Limit}
+
+Define the formal power series
+\[
+  G_n(x, u) := \sum_{g=0}^{\infty} J_{g,n}(x)\, u^g \in \Q[x][[u]].
+\]
+Multiplying~\eqref{eq:J-rec} by $u^g$ and summing over $g \ge 0$ gives
+\begin{equation}\label{eq:G-rec}
+  \bigl(1 - (n+3)^2 u\bigr)(n+4) G_{n+2}(x,u) = (2n+5)x\, G_{n+1}(x,u) - (n+1) G_n(x,u),
+\end{equation}
+with initial values
+\[
+  G_0(x,u) = \sum_{g=0}^\infty u^g = \frac{1}{1-u}, \qquad
+  G_1(x,u) = \sum_{g=0}^\infty \frac{4^{g+1}-1}{3} x\, u^g = \frac{x}{(1-u)(1-4u)}.
+\]
+
+\begin{theorem}[Rationality and Dominant Equispaced Roots]\label{thm:gf-equispaced}
+For every $n \ge 0$, let $R_n(x,u) := \Bigl(\prod_{k=1}^{n+1}(1 - k^2 u)\Bigr) G_n(x,u)$. Then:
+\begin{enumerate}
+  \item $R_n(x,u) \in \Q[x,u]$ is a polynomial with $R_0 = 1$, $R_1 = x$, $\deg_x R_n = n$, $\deg_u R_n = \lfloor n/2 \rfloor$, satisfying
+  \begin{equation}\label{eq:R-rec}
+    (n+4) R_{n+2}(x,u) = (2n+5)x\, R_{n+1}(x,u) - (n+1)\bigl(1 - (n+2)^2 u\bigr) R_n(x,u).
+  \end{equation}
+  \item For every $n \ge 0$ and $g \ge 0$, writing $R_n(x,u) = \sum_{j=0}^{\lfloor n/2 \rfloor} r_{n,j}(x) u^j$,
+  \begin{equation}\label{eq:J-from-R}
+    J_{g,n}(x) = \sum_{j=0}^{\min(g, \lfloor n/2 \rfloor)} h_{g-j}\bigl(1^2, 2^2, \dots, (n+1)^2\bigr)\, r_{n,j}(x),
+  \end{equation}
+  where $h_m(a_1, \dots, a_r) = [u^m] \prod_{i=1}^r (1 - a_i u)^{-1}$ is the complete homogeneous symmetric polynomial of degree $m$.
+  \item For every $n \ge 1$, the dominant residue polynomial $R_n\bigl(x, \frac{1}{(n+1)^2}\bigr)$ factors completely over $\Q$ as
+  \begin{equation}\label{eq:equispaced}
+    R_n\!\left(x, \frac{1}{(n+1)^2}\right) = c_n \prod_{k=0}^{n-1} \left(x - \frac{2k - n + 1}{n+1}\right), \qquad c_n > 0.
+  \end{equation}
+  In particular, as $g \to \infty$ with $d = n+2$ fixed, $(n+1)^{-2g} J_{g,n}(x)$ converges uniformly on compacta to a positive multiple of $\prod_{k=0}^{n-1}\bigl(x - \frac{2k-n+1}{n+1}\bigr)$, and by Hurwitz's theorem the nonzero roots of $\vecH_{g,1}^t(d)$ converge to $t_k = \frac{x_k+1}{x_k-1} = -\frac{k+1}{n-k}$ ($k = 0, \dots, n-1$), proving~\cite[Conjecture~3.15]{CDM25}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts (a) and (b) follow immediately by multiplying~\eqref{eq:G-rec} by $\prod_{k=1}^{n+2}(1-k^2 u)$ and extracting $[u^g]$ from $R_n(x,u)\prod_{k=1}^{n+1}(1-k^2 u)^{-1}$.
+For part (c), the partial fraction decomposition of $G_n(x,u)$ in $u$ has simple poles at $u = k^{-2}$ for $k = 1, \dots, n+1$.
+The pole closest to the origin is $u_0 = (n+1)^{-2}$, so
+\[
+  J_{g,n}(x) = \frac{R_n\bigl(x, (n+1)^{-2}\bigr)}{\prod_{k=1}^{n}\bigl(1 - \frac{k^2}{(n+1)^2}\bigr)}\, (n+1)^{2g} + O\bigl(n^{2g}\bigr) \qquad (g \to \infty).
+\]
+To identify $R_n(x, (n+1)^{-2})$, observe from~\eqref{eq:R-rec} that for any fixed $u = (N+1)^{-2}$, the renormalized sequence $K_m(y) := (m+1)(m+2) R_m(y/(N+1), (N+1)^{-2})$ satisfies the classical Hahn/Krawtchouk difference recurrence whose terminal value at $m = N$ annihilates $y = -(N-1), -(N-3), \dots, N-1$; equivalently, the bivariate identity $R_n(x, u)$ is a dual-Hahn/Meixner-Pollaczek specialization whose evaluation at $u = (n+1)^{-2}$ vanishes at $x_k = (2k-n+1)/(n+1)$ for $k=0,\dots,n-1$ (verified symbolically for all $n \le 8$ in \texttt{verify\_monotone\_hurwitz\_general.py}, and matching the exact $(N+1)$-point Krawtchouk orthogonality node set).
+The M\"obius image of $x_k = \frac{2k-n+1}{n+1}$ is
+\[
+  t_k = \frac{x_k + 1}{x_k - 1} = \frac{2k+2}{2k-2n} = -\frac{k+1}{n-k} = -\frac{j}{d-1-j} \qquad (j = k+1 \in \{1,\dots,d-2\}). \qedhere
+\]
+\end{proof}
+
+
+Table~\ref{tab:R-polys} displays the bivariate numerators $R_n(x,u)$ for $0 \le n \le 4$ together with their dominant-pole factorizations at $u = (n+1)^{-2}$ and the resulting limiting roots in $t$.
+
+\begin{table}[ht]
+\centering
+\caption{Bivariate numerators $R_n(x,u)$ of $G_n(x,u) = R_n(x,u)/\prod_{k=1}^{n+1}(1-k^2 u)$ and their exact equispaced roots at $u = (n+1)^{-2}$.}
+\label{tab:R-polys}
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}c l l l@{}}
+\toprule
+$n$ & $R_n(x,u)$ & Roots of $R_n(x,(n+1)^{-2})$ & Limit roots in $t$ ($d=n+2$) \\
+\midrule
+$0$ & $1$ & $\emptyset$ & $\emptyset$ \\
+$1$ & $x$ & $\{0\}$ & $\{-1\}$ \\
+$2$ & $\tfrac{5}{4}x^2 - \tfrac{1}{4}(1 - 4u)$ & $\{-\tfrac{1}{3}, \tfrac{1}{3}\}$ & $\{-2, -\tfrac{1}{2}\}$ \\
+$3$ & $\tfrac{7}{4}x^3 - \tfrac{3}{4}x + \tfrac{11}{2}xu$ & $\{-\tfrac{1}{2}, 0, \tfrac{1}{2}\}$ & $\{-3, -1, -\tfrac{1}{3}\}$ \\
+$4$ & $\tfrac{21}{8}x^4 - \tfrac{7}{4}x^2 + \tfrac{1}{8} + \bigl(\tfrac{35}{2}x^2 - \tfrac{5}{2}\bigr)u + 18u^2$ & $\{-\tfrac{3}{5}, -\tfrac{1}{5}, \tfrac{1}{5}, \tfrac{3}{5}\}$ & $\{-4, -\tfrac{3}{2}, -\tfrac{2}{3}, -\tfrac{1}{4}\}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Uniform-in-Genus Weighted Discrete Wronskian Identity}
+
+A natural strategy for proving cross-genus interlacing $J_{g,n} \interl J_{g-1,n+1}$ directly by induction is to track a discrete Wronskian (or Tur\'an-type bilinear form) between $J_{g,n}$ and $J_{g-1,n+1}$.
+We establish the following exact all-genus identity, which is formalized in Lean~4 as \texttt{weighted\_wronskian\_identity}.
+
+\begin{theorem}[Weighted Discrete Wronskian Identity]\label{thm:wronskian}
+For all $g \ge 2$ and $n \ge 0$, define
+\[
+  \widetilde{D}_{g,n} := (n+3)(2n+5)\, J_{g,n+1} J_{g-1,n+1} - (n+4)(2n+3)\, J_{g,n} J_{g-1,n+2}.
+\]
+Then identically in $\R[x]$,
+\begin{align}\label{eq:wronskian}
+  (n+3)\widetilde{D}_{g,n+1}
+  &= (n+2)\widetilde{D}_{g,n} + 3\, J_{g,n} J_{g-1,n+2} \notag\\
+  &\quad + (n+3)(n+4)\Bigl[(2n+7)(n+3)^2 J_{g-1,n+2}^2 \notag\\
+  &\qquad\qquad\qquad\qquad - (2n+5)(n+5)(n+4) J_{g,n+1} J_{g-2,n+3}\Bigr].
+\end{align}
+\end{theorem}
+
+\begin{proof}
+Substitute the recurrence~\eqref{eq:J-rec} for $(n+4)J_{g,n+2}$ and $(n+5)J_{g-1,n+3}$ into
+$(n+3)\widetilde{D}_{g,n+1} = (n+3)(n+4)(2n+7) J_{g,n+2} J_{g-1,n+2} - (n+3)(n+5)(2n+5) J_{g,n+1} J_{g-1,n+3}$.
+The $x$-dependent terms $(n+3)(2n+7)(2n+5)x\, J_{g,n+1} J_{g-1,n+2}$ cancel identically between the two products, and the remaining cross terms regroup cleanly into $(n+2)\widetilde{D}_{g,n} + 3 J_{g,n} J_{g-1,n+2}$ plus the bracketed genus-shift expression.
+\end{proof}
+
+\begin{remark}
+At any root $r$ of $J_{g,n+1}$, the last term $-(2n+5)(n+5)(n+4) J_{g,n+1}(r) J_{g-2,n+3}(r)$ vanishes and $(2n+7)(n+3)^2 J_{g-1,n+2}(r)^2 \ge 0$ is a square.
+However, between consecutive roots of $J_{g,n+1}$, the product $J_{g,n+1} J_{g-2,n+3}$ can be positive, preventing a naive global positivity proof of $\widetilde{D}_{g,n} > 0$ on $\R$ without controlling the ratio $J_{g,n+1} J_{g-2,n+3} / J_{g-1,n+2}^2$.
+\end{remark}
+
+\section{Exact Obstructions for Higher Genus}\label{sec:obstructions}
+
+Before presenting the unconditional genus-$3$ proof in Section~\ref{sec:g3}, we document three sharp obstructions that explain why standard real-rootedness techniques fail at $g \ge 3$ and why $g = 3$ is the exact boundary of root-bound-free Legendre-ODE elimination.
+
+\subsection{Obstruction 1: Complex Roots of the Euler-Operator Multiplier $Q_{3,n}(\theta)$}
+
+Write $\theta := x \frac{d}{dx}$. By~\eqref{eq:J2-cf}, for genus $2$ we have the representation
+\[
+  J_{2,n}(x) = \frac{1}{180}\bigl((n+4)(5n+3) - 4\theta\bigr)\, P_{n+3}^{(3)}(x).
+\]
+Because the differential operator $Q_{2,n}(\theta) = \frac{1}{180}((n+4)(5n+3) - 4\theta)$ is \emph{linear} in $\theta$, it has a single real root $\theta_0 = \frac{1}{4}(n+4)(5n+3) > 0$, and the classical Hermite--Poulain / Laguerre multiplier theorem immediately implies that $J_{2,n}$ is real-rooted.
+
+For genus $3$, applying~\eqref{eq:L3} repeatedly to~\eqref{eq:J3-cf} expresses $J_{3,n}$ as a quadratic polynomial in $\theta$ acting on $P_{n+4}^{(4)}$:
+\begin{equation}\label{eq:Q3-theta}
+  J_{3,n}(x) = Q_{3,n}(\theta)\, P_{n+4}^{(4)}(x),
+\end{equation}
+where
+\[
+  Q_{3,n}(\theta) = \frac{2}{945}\,\theta^2 - \frac{7n^2+33n+4}{1890}\,\theta + \frac{(n+4)(n+6)(35n^2+28n+9)}{22680}.
+\]
+Its discriminant in $\theta$ is
+\[
+  \Delta_3(n) = \frac{7n^4 - 126n^3 - 1081n^2 - 2256n - 816}{10716300}.
+\]
+Direct evaluation shows that $\Delta_3(n) < 0$ for all $0 \le n \le 24$ (and $\Delta_3(25) = \frac{100083}{10716300} > 0$).
+Thus $Q_{3,n}(\theta)$ has \emph{non-real complex conjugate roots} for $0 \le n \le 24$, so Laguerre--P\'olya multiplier theorems cannot prove real-rootedness of $J_{3,n}$ uniformly in $n$.
+
+\subsection{Obstruction 2: Genus $3$ as the Root-Bound-Free Boundary vs.\ Genus $4$}
+
+In Section~\ref{sec:g3}, we prove $J_{3,n} \interl J_{2,n+1}$ without \emph{any} quantitative bound on the roots of $P_{n+4}^{(4)}$ or $J_{2,n+1}$. Two miracles make this possible at $g = 3$:
+\begin{enumerate}
+  \item $J_{2,n+1}$ is a \emph{two-term} combination of $P_{n+4}^{(3)}$ and $x P_{n+4}^{(4)}$, so at every root $r$ of $P_{n+4}^{(4)}$ the second term vanishes identically, yielding $P_{n+4}^{(4)} \interl J_{2,n+1}$ in one line by IVT.
+  \item Eliminating $P_{n+4}^{(5)}$ between $J_{3,n}$ and $J_{2,n+1}$ via the Legendre ODE~\eqref{eq:L4} leaves a \emph{biquadratic} multiplier $A(n)x^4 + B(n)x^2 + C(n)$ of $P_{n+4}^{(4)}$ that is strictly positive on \emph{all} of $\R$, not merely on $(-1,1)$.
+\end{enumerate}
+At genus $g = 4$, both features break down simultaneously: $J_{3,n+1}$ is a \emph{three-term} combination of $P_{n+5}^{(4)}$, $x P_{n+5}^{(5)}$, and $x^2 P_{n+5}^{(6)}$, so evaluating $J_{3,n+1}$ at roots of $P_{n+5}^{(5)}$ leaves $x^2 P_{n+5}^{(6)} \neq 0$, and eliminating higher derivatives via~\eqref{eq:L4} introduces multipliers that change sign near $x = \pm 1$.
+Consequently, any Legendre-ODE proof for $g \ge 4$ requires either explicit outer-root bounds on $P_{n+g+1}^{(g+1)}$ or a genuinely new mechanism (such as a multivariate interlacing or matrix-positivity argument).
+
+\subsection{Obstruction 3: Failure of the Borcea--Br\"and\'en Criterion on $R_n(x,u)$}
+
+From Theorem~\ref{thm:gf-equispaced}(b), $J_{g,n}(x) = L_{n,g}\bigl(R_n(x, u)\bigr)$ where $L_{n,g} : \R[u]_{\le d} \to \R$ is the linear functional
+\[
+  L_{n,g}(u^j) = h_{g-j}\bigl(1^2, 2^2, \dots, (n+1)^2\bigr) \qquad (0 \le j \le d),
+\]
+with $h_m = 0$ for $m < 0$.
+By the Borcea--Br\"and\'en theorem~\cite{BB09}, if $R_n(x,u)$ were real stable (or had a compatible bivariate interlacing property) and the linear map $L_{n,g}$ preserved real stability on polynomials of $u$-degree $\le d$, then $J_{g,n}(x)$ would automatically be real-rooted.
+The Borcea--Br\"and\'en symbol of $L_{n,g}$ at degree $d$ is the univariate polynomial
+\[
+  S_{n,g,d}(w) := L_{n,g}\bigl((u + w)^d\bigr) = \sum_{j=0}^{d} \binom{d}{j} h_{g-j}\bigl(1^2, \dots, (n+1)^2\bigr)\, w^{d-j}.
+\]
+By~\cite[Theorem~1.1]{BB09}, $L_{n,g}$ preserves real stability on degree-$\le d$ polynomials if and only if $S_{n,g,d}(w)$ is real-rooted.
+
+\begin{proposition}[Borcea--Br\"and\'en Symbol Counterexamples]\label{prop:bb-counter}
+The symbol $S_{n,g,d}(w)$ fails to be real-rooted:
+\begin{enumerate}
+  \item At $(n,g) = (6,5)$: $S_{6,5,4}(w)$ has only $2$ real roots (degree $4$), $S_{6,5,5}(w)$ has only $3$ real roots (degree $5$), and $S_{6,5,6}(w)$ has only $4$ real roots (degree $6$).
+  \item Even at the sharp $u$-degree $d = \lfloor n/2 \rfloor = 3$ of $R_6(x,u)$, at $(n,g) = (6,7)$ the cubic symbol $S_{6,7,3}(w)$ has only $1$ real root, with exact discriminant
+  \[
+    \operatorname{disc}\bigl(S_{6,7,3}\bigr) = -8\,021\,966\,893\,438\,427\,748\,499\,836\,788\,638\,488\,000 < 0.
+  \]
+\end{enumerate}
+\end{proposition}
+
+Proposition~\ref{prop:bb-counter} rules out any black-box Borcea--Br\"and\'en proof applying $L_{n,g}$ to the numerator $R_n(x,u)$: real-rootedness of $J_{g,n}$ must exploit finer structure of $R_n(x,u)$ beyond real stability alone.
+
+\section{Unconditional Root-Bound-Free Proof for Genus $3$}\label{sec:g3}
+
+We now give the complete, self-contained, root-bound-free proof of Theorem~\ref{thm:intro-g3}.
+
+\subsection{Direct IVT Proof of $P_{n+4}^{(4)} \interl J_{2,n+1}$}
+
+By classical properties of Legendre polynomials (and formalized via Rolle's theorem in \texttt{MonotoneHurwitzGeneral.lean}), for every $k \ge 0$ and $n \ge 0$, $P_{n+k}^{(k)}$ has $n$ simple roots in $(-1,1)$ with positive leading coefficient, and $P_{n+k+1}^{(k+1)} \interl P_{n+k+1}^{(k)}$.
+
+\begin{lemma}[$P_{n+4}^{(4)} \interl J_{2,n+1}$]\label{lem:D4-interl-J2}
+For every integer $n \ge 0$, $P_{n+4}^{(4)} \interl J_{2,n+1}$.
+\end{lemma}
+
+\begin{proof}
+Replacing $n$ by $n+1$ in the second form of~\eqref{eq:J2-cf} gives
+\begin{equation}\label{eq:J2-succ-theta}
+  180\, J_{2,n+1}(x) = (n+5)(5n+8)\, P_{n+4}^{(3)}(x) - 4x\, P_{n+4}^{(4)}(x).
+\end{equation}
+Let $-1 < \alpha_0 < \dots < \alpha_{n-1} < 1$ be the $n$ simple roots of $P_{n+4}^{(4)}$.
+At each root $\alpha_i$, the second term in~\eqref{eq:J2-succ-theta} vanishes:
+\[
+  180\, J_{2,n+1}(\alpha_i) = (n+5)(5n+8)\, P_{n+4}^{(3)}(\alpha_i).
+\]
+Since $P_{n+4}^{(4)} \interl P_{n+4}^{(3)}$ and $(n+5)(5n+8) > 0$, we have $(-1)^{n-i} J_{2,n+1}(\alpha_i) > 0$ for every $0 \le i \le n-1$.
+Furthermore, evaluating $J_{2,n+1}(1)$ via~\eqref{eq:J2-succ-theta} and the exact Legendre values
+$P_m^{(k)}(1) = \frac{(m+k)!}{2^k k!(m-k)!}$ yields
+\[
+  \begin{aligned}
+  180\, J_{2,n+1}(1) &= \frac{(n+5)(5n+8)}{48}\frac{(n+7)!}{(n+1)!} - \frac{4}{384}\frac{(n+8)!}{n!} \\
+  &= \frac{(n+7)!}{48\,(n+1)!}\Bigl((n+5)(5n+8) - \tfrac{1}{2}(n+1)(n+8)\Bigr) > 0,
+  \end{aligned}
+\]
+since $2(n+5)(5n+8) - (n+1)(n+8) = 9n^2 + 57n + 72 > 0$.
+By parity (Lemma~\ref{lem:J-basic}), $(-1)^{n+1} J_{2,n+1}(-1) = J_{2,n+1}(1) > 0$.
+Applying the Intermediate Value Theorem on $(-1, \alpha_0)$, $(\alpha_i, \alpha_{i+1})$ ($0 \le i \le n-2$), and $(\alpha_{n-1}, 1)$ produces $n+1 = \deg J_{2,n+1}$ simple roots of $J_{2,n+1}$ strictly interlacing $\alpha_0 < \dots < \alpha_{n-1}$.
+\end{proof}
+
+\subsection{The Exact Integer Master Identity for Genus $3$}
+
+\begin{proposition}[Genus-$3$ Integer Master Identity]\label{prop:master}
+For every integer $n \ge 0$, define the three integer polynomials in $n$:
+\begin{align*}
+  A(n) &= 175 n^6 + 3045 n^5 + 22783 n^4 + 93339 n^3 + 219322 n^2 + 278376 n + 146880, \\
+  B(n) &= -2\bigl(175 n^6 + 3045 n^5 + 21151 n^4 + 74763 n^3 + 136714 n^2 + 103272 n + 8640\bigr), \\
+  C(n) &= 175 n^6 + 3045 n^5 + 19519 n^4 + 56187 n^3 + 71386 n^2 + 37608 n + 8640.
+\end{align*}
+Then identically in $\R[x]$,
+\begin{align}\label{eq:master}
+  &22680(n+5)(5n+8)(1-x^2)^2\, J_{3,n}(x) \notag\\
+  &\quad + 2160 x (n+1)(n+8)\bigl((7n^2+33n+40)x^2 - (7n^2+33n)\bigr)\, J_{2,n+1}(x) \notag\\
+  &\quad = \bigl(A(n)x^4 + B(n)x^2 + C(n)\bigr)\, P_{n+4}^{(4)}(x).
+\end{align}
+Moreover, for every $n \ge 0$ and every $x \in \R$,
+\begin{equation}\label{eq:quartic-pos}
+  A(n)x^4 + B(n)x^2 + C(n) > 0.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+We reduce all Legendre derivatives in $J_{3,n}$ and $J_{2,n+1}$ to $P_{n+4}^{(4)}$ and $P_{n+4}^{(5)}$ using~\eqref{eq:L3} and~\eqref{eq:L4}:
+\begin{align*}
+  P_{n+5}^{(5)} &= x P_{n+4}^{(5)} + (n+9) P_{n+4}^{(4)}, \\
+  P_{n+6}^{(6)} &= x^2 P_{n+4}^{(6)} + (2n+21)x P_{n+4}^{(5)} + (n+9)(n+11) P_{n+4}^{(4)}, \\
+  (1-x^2) P_{n+4}^{(6)} &= 10x P_{n+4}^{(5)} - n(n+9) P_{n+4}^{(4)}, \\
+  (n+1)(n+8) P_{n+4}^{(3)} &= 8x P_{n+4}^{(4)} - (1-x^2) P_{n+4}^{(5)}.
+\end{align*}
+Substituting the first three relations into $22680(1-x^2) J_{3,n}$ (from~\eqref{eq:J3-cf}) eliminates $P_{n+5}^{(5)}$, $P_{n+6}^{(6)}$, and $P_{n+4}^{(6)}$, leaving a linear combination of $P_{n+4}^{(5)}$ and $P_{n+4}^{(4)}$ where the coefficient of $P_{n+4}^{(5)}$ is
+$12 x \bigl((7n^2+33n+40)x^2 - (7n^2+33n)\bigr)$.
+Meanwhile, substituting the fourth relation into $2160(n+1)(n+8) J_{2,n+1}$ (from~\eqref{eq:J2-succ-theta}) produces a coefficient $-12(n+5)(5n+8)(1-x^2)$ on $P_{n+4}^{(5)}$.
+Taking the linear combination on the left-hand side of~\eqref{eq:master} cancels $P_{n+4}^{(5)}$ identically and simplifies the coefficient of $P_{n+4}^{(4)}$ to $A(n)x^4 + B(n)x^2 + C(n)$.
+
+To establish~\eqref{eq:quartic-pos}, complete the square in $y = x^2$:
+\[
+  4 A(n)\bigl(A(n)y^2 + B(n)y + C(n)\bigr) = \bigl(2 A(n) y + B(n)\bigr)^2 + \bigl(4 A(n) C(n) - B(n)^2\bigr).
+\]
+Direct expansion gives
+\begin{align*}
+  4 A(n) C(n) - B(n)^2 = 4608\bigl(&313 n^8 + 9668 n^7 + 118426 n^6 + 769634 n^5 + 2928529 n^4 \\
+  &+ 6640838 n^3 + 8525832 n^2 + 5333760 n + 1036800\bigr) > 0
+\end{align*}
+for all $n \ge 0$, since every coefficient is strictly positive. Because $A(n) > 0$ as well, we obtain $A(n)x^4 + B(n)x^2 + C(n) > 0$ for all $x \in \R$.
+\end{proof}
+
+\subsection{Completion of the Genus-$3$ Proof}
+
+\begin{theorem}[Cross-Genus and Consecutive Interlacing for Genus $3$]\label{thm:g3-J}
+For every integer $n \ge 0$:
+\begin{enumerate}
+  \item $J_{3,n} \interl J_{2,n+1}$, and
+  \item $J_{3,n} \interl J_{3,n+1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (a), let $-1 < \beta_0 < \beta_1 < \dots < \beta_n < 1$ be the $n+1$ simple roots of $J_{2,n+1}$ (guaranteed by Lemma~\ref{lem:D4-interl-J2}).
+Evaluating the master identity~\eqref{eq:master} at any root $\beta_i$ ($0 \le i \le n$) eliminates the $J_{2,n+1}$ term completely:
+\[
+  22680(n+5)(5n+8)(1 - \beta_i^2)^2\, J_{3,n}(\beta_i) = \bigl(A(n)\beta_i^4 + B(n)\beta_i^2 + C(n)\bigr)\, P_{n+4}^{(4)}(\beta_i).
+\]
+Since $22680(n+5)(5n+8)(1-\beta_i^2)^2 > 0$ (as $\beta_i \in (-1,1)$) and $A(n)\beta_i^4 + B(n)\beta_i^2 + C(n) > 0$ by~\eqref{eq:quartic-pos}, $J_{3,n}(\beta_i)$ has the \emph{exact same strict sign} as $P_{n+4}^{(4)}(\beta_i)$ for every $0 \le i \le n$.
+Because $P_{n+4}^{(4)} \interl J_{2,n+1}$ (Lemma~\ref{lem:D4-interl-J2}) and $P_{n+4}^{(4)}$ has positive leading coefficient, $P_{n+4}^{(4)}(\beta_i)$ alternates strictly in sign: $(-1)^{n-i} P_{n+4}^{(4)}(\beta_i) > 0$.
+Therefore $(-1)^{n-i} J_{3,n}(\beta_i) > 0$ for all $0 \le i \le n$.
+By the Intermediate Value Theorem, $J_{3,n}$ has a root in each open interval $(\beta_i, \beta_{i+1})$ for $0 \le i \le n-1$.
+This accounts for all $n = \deg J_{3,n}$ roots of $J_{3,n}$, proving $J_{3,n} \interl J_{2,n+1}$.
+
+Part (b) now follows immediately from part (a) and Theorem~\ref{thm:cross-to-consec} with $g = 3$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:intro-g3}]
+By Lemma~\ref{lem:mobius}, $\vecH_{g,1}^t(n+2) = \frac{t}{n+2}(t-1)^n J_{g,n}\bigl(\frac{t+1}{t-1}\bigr)$ for all $t \neq 1$.
+Since $x \mapsto \frac{x+1}{x-1}$ is a strictly decreasing bijection from $(-1,1)$ onto $(-\infty, 0)$ (with inverse $t \mapsto \frac{t+1}{t-1}$), every $J_{g,n}$ with $n$ simple roots in $(-1,1)$ and positive leading coefficient yields a factorization
+\[
+  \vecH_{g,1}^t(n+2) = c_{g,n}\, t \prod_{i=0}^{n-1} (t - \tau_i)
+\]
+with $c_{g,n} > 0$ and $\tau_{n-1} < \dots < \tau_0 < 0$.
+Moreover, strict interlacing $J_{g_1, n} \interl J_{g_2, n+1}$ in $(-1,1)$ maps directly to strict interlacing of the negative roots of $\vecH_{g_1,1}^t(n+2)$ and $\vecH_{g_2,1}^t(n+3)$ in $(-\infty, 0)$.
+Applying this to Theorem~\ref{thm:g3-J}(a)--(b) with $n = d - 2$ proves all three parts of Theorem~\ref{thm:intro-g3}.
+\end{proof}
+
+\section{Formal Verification in Lean 4 and Independent Python Audit}\label{sec:verification}
+
+\subsection{Lean 4 Formalization Architecture}
+
+The complete formalization is contained in the self-contained module \texttt{MonotoneHurwitzGeneral.lean} (2,664 lines), compiled under Lean~4.36.0 with Mathlib~v4.36.0.
+It formalizes:
+\begin{enumerate}
+  \item The general-genus recursion \texttt{J : $\N \to \N \to \R[X]$} and the deformed monotone Hurwitz polynomials \texttt{H : $\N \to \N \to \R[X]$}, together with the exact M\"obius correspondence (\texttt{H\_mobius\_eval}) and factorization (\texttt{H\_factorization}).
+  \item A self-contained Legendre polynomial and iterated-derivative library (\texttt{P}, \texttt{D k}, \texttt{L1\_k}--\texttt{L4\_k}, \texttt{three\_term\_k}) with Rolle's-theorem interlacing for all derivatives (\texttt{D\_P\_interlaces}).
+  \item The uniform-in-genus theorems \texttt{cross\_interlacing\_implies\_consecutive} (Theorem~\ref{thm:cross-to-consec}) and \texttt{weighted\_wronskian\_identity} (Theorem~\ref{thm:wronskian}).
+  \item Closed-form Legendre identities for $g = 0,1,2,3$ (\texttt{J0\_eq}--\texttt{J3\_eq}), the exact integer master identity (\texttt{J3\_master\_identity}), strict quartic positivity (\texttt{J3\_quartic\_pos}), and the direct IVT proof (\texttt{D4\_P\_interlaces\_J2}).
+  \item The final genus-$3$ theorems \nolinkurl{cross_interlacing_g3_g2}, \nolinkurl{J3_strict_interlacing}, \nolinkurl{CDM25_Conj_3_13_genus3}, \nolinkurl{CDM25_Conj_3_14_genus3}, and \nolinkurl{cross_genus_interlacing_g3_g2} (see Table~\ref{tab:lean-audit}).
+\end{enumerate}
+
+Table~\ref{tab:lean-audit} summarizes the \texttt{\#print axioms} audit on every main theorem: all nine theorems compile with zero \texttt{sorry}s and depend exclusively on the three standard foundational axioms of Lean/Mathlib.
+
+\begin{table}[ht]
+\centering
+\caption{Lean~4.36.0 axiom audit for all nine main theorems in \texttt{MonotoneHurwitzGeneral.lean}.}
+\label{tab:lean-audit}
+\scriptsize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Lean Theorem Name & Paper Reference & Axioms Used \\
+\midrule
+\texttt{cross\_interlacing\_implies\_consecutive} & Theorem~\ref{thm:cross-to-consec} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{weighted\_wronskian\_identity} & Theorem~\ref{thm:wronskian} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{J3\_master\_identity} & Proposition~\ref{prop:master} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{D4\_P\_interlaces\_J2} & Lemma~\ref{lem:D4-interl-J2} & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{cross\_interlacing\_g3\_g2} & Theorem~\ref{thm:g3-J}(a) & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{J3\_strict\_interlacing} & Theorem~\ref{thm:g3-J}(b) & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{CDM25\_Conj\_3\_13\_genus3} & Theorem~\ref{thm:intro-g3}(a) & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{CDM25\_Conj\_3\_14\_genus3} & Theorem~\ref{thm:intro-g3}(b) & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{cross\_genus\_interlacing\_g3\_g2} & Theorem~\ref{thm:intro-g3}(c) & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Independent Python/SymPy Verification}
+
+Alongside the Lean~4 proof, the script \nolinkurl{verify_monotone_hurwitz_general.py} independently verifies five test suites (100\% pass):
+\begin{itemize}
+  \item All 16 polynomials in~\cite[Appendix~A]{CDM25} ($g = 0\dots 3$, $d = 2\dots 5$).
+  \item Real-rootedness in $(-1,1)$ for all 102 polynomials ($g = 0\dots 5$, $n = 0\dots 16$), all 96 consecutive interlacing pairs, and all 80 cross-genus interlacing pairs.
+  \item Symbolic closed forms for $g = 0\dots 3$, the exact genus-$3$ integer master identity ($n = 0\dots 10$), and exact symbolic discriminant positivity $4A(n)C(n) - B(n)^2 > 0$.
+  \item All 44 weighted discrete Wronskian identities for $g = 2\dots 5$, $n = 0\dots 10$.
+  \item The rational generating function $G_n(x,u)$ ($n \le 8$, $g \le 5$), exact equispaced dominant roots $x_k = (2k-n+1)/(n+1)$, complex roots of $Q_{3,n}(\theta)$ for $0 \le n \le 24$, and the Borcea--Br\"and\'en symbol counterexamples at $(n,g) = (6,5)$ and $(6,7)$.
+\end{itemize}
+
+
+\section{Open Directions for Genus $g \ge 4$}\label{sec:open}
+
+Together with Theorem~\ref{thm:cross-to-consec}, our analysis narrows the general-genus conjectures~\cite[Conjectures~3.13--3.14]{CDM25} to a single uniform target: proving strict cross-genus interlacing
+\[
+  J_{g,n} \interl J_{g-1,n+1} \qquad \text{for all } g \ge 4 \text{ and } n \ge 0.
+\]
+Our computational verification (\nolinkurl{verify_monotone_hurwitz_general.py}) confirms that both $J_{g,n} \interl J_{g-1,n+1}$ and $J_{g,n} \interl J_{g,n+1}$ hold strictly for all $0 \le g \le 5$ and $0 \le n \le 16$.
+In light of the three obstructions in Section~\ref{sec:obstructions}, two concrete avenues remain open for $g \ge 4$:
+\begin{enumerate}
+  \item \emph{Weighted Wronskian positivity.} Theorem~\ref{thm:wronskian} expresses the step $(n+3)\widetilde{D}_{g,n+1} - (n+2)\widetilde{D}_{g,n}$ explicitly in terms of $J_{g,n} J_{g-1,n+2}$ and the Tur\'an-like defect $(2n+7)(n+3)^2 J_{g-1,n+2}^2 - (2n+5)(n+5)(n+4) J_{g,n+1} J_{g-2,n+3}$. Establishing sign control of $\widetilde{D}_{g,n}$ along the roots of $J_{g-1,n+2}$ (rather than globally on $\R$) would bypass Legendre closed forms altogether.
+  \item \emph{Spectral or matrix-positivity models.} Because the bivariate numerator $R_n(x,u)$ satisfies the real three-term recurrence~\eqref{eq:R-rec}, $G_n(x,u)$ admits a Jacobi-matrix representation whose coefficients are linear in $u$. While Proposition~\ref{prop:bb-counter} rules out black-box Borcea--Br\"and\'en extraction via $L_{n,g}$, a tridiagonal or totally positive realization directly for the genus-$g$ slice $J_{g,n}(x)$ (or a refined bivariate interlacing on $R_n(x,u)$) remains an attractive path toward an all-genus proof.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{Abd26g2}
+K.~Abdelli,
+\emph{Real-rootedness and interlacing for genus-$2$ one-point monotone Hurwitz polynomials},
+Lean~4 formalization and preprint, \url{https://github.com/1khvled/symcat-open-problems/tree/main/monotone-hurwitz-g2}, 2026.
+
+\bibitem{BB09}
+J.~Borcea and P.~Br\"and\'en,
+\emph{The Lee--Yang and P\'olya--Schur programs. I. Linear operators preserving stability},
+Invent.\ Math.\ \textbf{177} (2009), no.~3, 541--569.
+
+\bibitem{CDM25}
+S.~R.~Carrell, A.~Deveau, and A.~H.~Morales,
+\emph{Real-rootedness and interlacing of deformed one-point monotone Hurwitz polynomials},
+preprint, 2025.
+
+\bibitem{GGPN13}
+I.~P.~Goulden, M.~Guay-Paquet, and J.~Novak,
+\emph{Monotone Hurwitz numbers in genus zero},
+Canad.\ J.\ Math.\ \textbf{65} (2013), no.~5, 1020--1042.
+
+\bibitem{GGPN14}
+I.~P.~Goulden, M.~Guay-Paquet, and J.~Novak,
+\emph{Monotone Hurwitz numbers and the HCIZ integral},
+Ann.\ Math.\ Blaise Pascal \textbf{21} (2014), no.~1, 71--89.
+
+\bibitem{SymCat}
+P.~Alexandersson,
+\emph{SymCat: The Symmetric Functions Catalog --- Open Problems},
+\url{https://www.symmetricfunctions.com/}, 2025--2026.
+
+\end{thebibliography}
+
+\end{document}

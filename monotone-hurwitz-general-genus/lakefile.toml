@@ -1,0 +1,11 @@
+name = "monotone_hurwitz_general_genus"
+version = "0.1.0"
+defaultTargets = ["MonotoneHurwitzGeneral"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "MonotoneHurwitzGeneral"
