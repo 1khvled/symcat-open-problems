@@ -1,0 +1,470 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.88in]{geometry}
+\usepackage{mathpazo}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{slate}{HTML}{4A5568}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\title{\textbf{\color{navy}Real-Rootedness of the Squared Delannoy Triangle:\\[4pt]
+A Complete Proof of the Delannoy Case of Mao--Wang's Conjecture}}
+
+\author{Khaled Abdelli\\
+\small Faculty of Medicine, Universit\'e Batna 2, Batna, Algeria}
+
+\date{December 22, 2026}
+
+\sloppy
+\linespread{1.08}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $D = [D(n,k)]_{n,k \ge 0}$ be the Delannoy triangle (OEIS~A008288), given as a Riordan array by $D = \bigl(\frac{1}{1-t}, \frac{t(1+t)}{1-t}\bigr)$, and let $G = D^2$ be its matrix square. Mao and Wang (2026, Conjecture~4.1; \href{https://arxiv.org/abs/2607.01572}{arXiv:2607.01572}), listed on Per Alexandersson's \href{https://www.symmetricfunctions.com/}{Symmetric Functions Catalog} as \texttt{conj:eulerian\-DelannoySquares}, conjectured that the row-generating polynomials of both $A^2$ (the squared Eulerian triangle) and $D^2$ have only real nonpositive roots.
+
+We give a completely elementary, computer-free proof of the Delannoy half of this conjecture: for every integer $n \ge 1$, the row-generating polynomial $G_n(x) = \sum_{k=0}^n (D^2)(n,k)x^k$ has exactly $n$ distinct real roots, all lying strictly inside the open negative interval
+\[
+  I = \bigl(-4 - 3\sqrt{2},\; -3 + 2\sqrt{2}\bigr) \approx (-8.2426,\; -0.1716).
+\]
+The proof rests on an exact sum-of-squares decomposition of the denominator quartic $Q(x,t) = c_1(x)q_1(t)^2 + c_2(x)q_2(t)^2$ coupled with the linear identity $q_1(t) - q_2(t) = 2\sqrt{2}(t-1)$, which splits the generating function into a difference of two quadratic reciprocals and reduces the entire real-rootedness problem to an Intermediate Value Theorem sign count across two subintervals separated by the double-root point $x_0 = -3 - 2\sqrt{2}$. We also record exact algebraic and computational findings on the remaining Eulerian square case $A^2$, including exact Sturm verification for $n \le 15$ and a counterexample showing that the Eulerian transformation $\mathcal{A}^\circ$ does not preserve all real-rooted polynomials with nonpositive roots. While an independent preprint by Fang (\href{https://hexagonmath.org/2611.01343v1}{hexagon:2611.01343v1}, November~2026) established a broader weighted-Delannoy threshold that also covers the $D^2$ case, the present proof is elementary and self-contained and is accompanied by the first complete, sorry-free machine-checked formalization in Lean~4 (v4.36.0 / Mathlib, standard axioms only).
+\end{abstract}
+
+\section{Introduction}
+
+In their study of the Narayana transformation, Mao and Wang~\cite{MaoWang2026} consider the matrix squares of two classical combinatorial triangles.
+
+\begin{definition}
+Let $A = [A(n,k)]_{n,k \ge 0}$ be the Eulerian triangle defined by $A(0,0)=1$, $A(n,0)=0$ ($n \ge 1$), and $A(n,k) = (n-k+1)A(n-1,k-1) + kA(n-1,k)$. Let $D = [D(n,k)]_{n,k \ge 0}$ be the Delannoy triangle (OEIS~A008288), defined by $D(n,k) = D(n-2,k-1) + D(n-1,k-1) + D(n-1,k)$ with boundary values $D(n,0)=1$ and $D(n,k)=0$ outside $0 \le k \le n$. For a lower-triangular matrix $M$, its $n$-th row-generating function (RGF) is $M_n(x) = \sum_{k=0}^n M(n,k) x^k$.
+\end{definition}
+
+The following open problem appears as Conjecture~4.1 of Mao and Wang~\cite{MaoWang2026} and in the open-problems collection of the \href{https://www.symmetricfunctions.com/}{Symmetric Functions Catalog}~\cite{SymCat} under \texttt{conj:eulerian\-DelannoySquares}.
+
+\begin{conjecture}[Mao--Wang~\cite{MaoWang2026}, Conjecture~4.1]
+The row-generating functions of $A^2$ and $D^2$ have only real nonpositive roots.
+\end{conjecture}
+
+Our main result settles the Delannoy half completely, with a sharp root-localization interval and no computer assistance.
+
+\begin{theorem}\label{thm:main}
+Let $G = D^2$ be the matrix square of the Delannoy triangle, and let $G_n(x) = \sum_{k=0}^n G(n,k) x^k$. For every integer $n \ge 1$, the polynomial $G_n(x)$ has degree $n$ and possesses exactly $n$ distinct real roots, all contained in the open interval
+\[
+  I = (x_L, x_R) := \bigl(-4 - 3\sqrt{2},\; -3 + 2\sqrt{2}\bigr) \subset \mathbb{R}_{<0}.
+\]
+In particular, every root of $G_n(x)$ is strictly negative and simple for all $n \ge 1$ (and $G_0(x) = 1$ has no roots).
+\end{theorem}
+
+\begin{remark}[Prior art and formal verification]\label{rem:prior-art}
+Following completion of this proof, a literature check revealed an earlier preprint by Fang~\cite{Fang2026} (November~29, 2026; \href{https://hexagonmath.org/2611.01343v1}{hexagon:2611.01343v1}), which establishes a sharp real-rootedness threshold for products of weighted Delannoy triangles and thereby settles the $D^2$ half of Mao--Wang's Conjecture~4.1 (though the problem remained listed as open on the Symmetric Functions Catalog as of December~18, 2026). Our contribution is an independent, elementary sum-of-squares proof specialized to $D^2$ together with the first complete, sorry-free Lean~4 formalization of Theorem~\ref{thm:main} (Section~\ref{sec:lean}), targeting the Lean~4.36.0 toolchain of Alexandersson's \texttt{RealRooted} library~\cite{RealRooted}.
+\end{remark}
+
+The first few polynomials $G_n(x)$ are:
+\begin{align*}
+  G_0(x) &= 1, \\
+  G_1(x) &= x + 2, \\
+  G_2(x) &= x^2 + 6x + 5 = (x+1)(x+5), \\
+  G_3(x) &= x^3 + 10x^2 + 25x + 12 = (x+3)(x^2 + 7x + 4).
+\end{align*}
+Recall from Riordan array multiplication that $D = (g, f) = \bigl(\frac{1}{1-t}, \frac{t(1+t)}{1-t}\bigr)$ satisfies
+\[
+  G = D^2 = \bigl(g(t)\,g(f(t)),\; f(f(t))\bigr)
+  = \left(\frac{1}{1 - 2t - t^2},\; \frac{t(1+t)(1+t^2)}{(1-t)(1-2t-t^2)}\right).
+\]
+Consequently, the bivariate generating function of the polynomials $G_n(x)$ is
+\begin{equation}\label{eq:biv-gf}
+  F(x,t) = \sum_{n=0}^{\infty} G_n(x) t^n = \frac{1-t}{Q(x,t)},
+\end{equation}
+where
+\begin{equation}\label{eq:Q-def}
+  Q(x,t) = (1-t)(1 - 2t - t^2) - x\,t(1+t)(1+t^2)
+         = 1 - (x+3)t + (1-x)t^2 + (1-x)t^3 - xt^4.
+\end{equation}
+Equivalently, $G_n(x)$ satisfies the four-term linear recurrence
+\[
+  G_n(x) = (x+3)G_{n-1}(x) + (x-1)G_{n-2}(x) + (x-1)G_{n-3}(x) + x\,G_{n-4}(x) \qquad (n \ge 4).
+\]
+Because $Q(x,t)$ has degree $4$ in $t$, standard cubic/quadratic discriminant criteria (such as Tran's theorem for three-term recurrences) do not apply directly. Moreover, the discriminant of $Q$ with respect to $t$,
+\[
+  \operatorname{Disc}_t Q(x,t) = -16(x^2 + 6x + 1)^2(x^2 + 8x - 2),
+\]
+vanishes at the interior point $x_0 = -3 - 2\sqrt{2} \in I$, where $Q(x_0, t)$ becomes a \emph{perfect square} of a real quadratic polynomial. Far from obstructing the proof, this double-root degeneracy is the exact key to the solution.
+
+\section{Exact Sum-of-Squares Decomposition}
+
+Define the two fixed monic real quadratics
+\begin{equation}\label{eq:q1q2}
+  q_1(t) = t^2 + (2+\sqrt{2})t - (1+\sqrt{2}), \qquad
+  q_2(t) = t^2 + (2-\sqrt{2})t + (\sqrt{2}-1),
+\end{equation}
+and the two linear polynomials in $x$
+\begin{equation}\label{eq:c1c2}
+  c_1(x) = \frac{\sqrt{2}}{8}\bigl(1 + (3-2\sqrt{2})x\bigr), \qquad
+  c_2(x) = -\frac{\sqrt{2}}{8}\bigl(1 + (3+2\sqrt{2})x\bigr).
+\end{equation}
+Note that $c_1(x)$ vanishes at $x_0 = -3 - 2\sqrt{2}$ and $c_2(x)$ vanishes at $x_R = -3 + 2\sqrt{2}$.
+
+\begin{lemma}[Algebraic Splitting]\label{lem:split}
+The following identities hold identically:
+\begin{enumerate}
+  \item[(a)] $Q(x,t) = c_1(x)\,q_1(t)^2 + c_2(x)\,q_2(t)^2$.
+  \item[(b)] $q_1(t) - q_2(t) = 2\sqrt{2}\,(t - 1)$.
+  \item[(c)] Let $z(x) = -\dfrac{c_2(x)}{c_1(x)} = \dfrac{1 + (3+2\sqrt{2})x}{1 + (3-2\sqrt{2})x}$. For any $x \notin \{x_0, 0\}$ and any $w \in \mathbb{C}$ satisfying $w^2 = z(x)$,
+  \begin{equation}\label{eq:gf-split}
+    \frac{1-t}{Q(x,t)} = \frac{1}{4\sqrt{2}\,c_1(x)\,w}\left(\frac{1}{\tilde{q}(t;w)} - \frac{1}{\tilde{q}(t;-w)}\right),
+  \end{equation}
+  where $\tilde{q}(t;w) := \dfrac{q_1(t) - w\,q_2(t)}{1-w} = t^2 + B(w)t + C(w)$ is monic with
+  \begin{equation}\label{eq:BC-def}
+    B(w) = \frac{(2+\sqrt{2}) - w(2-\sqrt{2})}{1-w}, \qquad
+    C(w) = -\frac{(1+\sqrt{2}) + w(\sqrt{2}-1)}{1-w}.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Parts~(a) and~(b) are verified directly by expanding the coefficients of $t^0, t^1, t^2, t^3, t^4$:
+\begin{align*}
+  q_1(t)^2 &= t^4 + (4+2\sqrt{2})t^3 + (4+2\sqrt{2})t^2 - (8+6\sqrt{2})t + (3+2\sqrt{2}), \\
+  q_2(t)^2 &= t^4 + (4-2\sqrt{2})t^3 + (4-2\sqrt{2})t^2 + (8-6\sqrt{2})t + (3-2\sqrt{2}).
+\end{align*}
+Using $c_1(x) + c_2(x) = -x$ and $\sqrt{2}\,(c_1(x) - c_2(x)) = 1 - x$, every coefficient of $c_1(x)q_1(t)^2 + c_2(x)q_2(t)^2$ agrees with~\eqref{eq:Q-def}. For~(b), subtracting~\eqref{eq:q1q2} cancels $t^2$ and leaves $2\sqrt{2}\,t - 2\sqrt{2}$.
+
+For~(c), note that $x \ne 0$ ensures $w \ne \pm 1$. Using~(a) and~(b),
+\[
+  \frac{1-t}{Q(x,t)}
+  = \frac{1}{c_1(x)}\cdot\frac{-(q_1 - q_2)/(2\sqrt{2})}{q_1^2 - w^2 q_2^2}
+  = \frac{1}{4\sqrt{2}\,c_1(x)\,w}\left(\frac{1-w}{q_1 - w\,q_2} - \frac{1+w}{q_1 + w\,q_2}\right),
+\]
+because
+\[
+  (1-w)(q_1 + w\,q_2) - (1+w)(q_1 - w\,q_2) = -2w(q_1 - q_2).
+\]
+Dividing numerator and denominator of each fraction by $1 \mp w$ yields~\eqref{eq:gf-split}--\eqref{eq:BC-def}.
+\end{proof}
+
+Define $\tilde{a}_n(w) := [t^n]\,\tilde{q}(t;w)^{-1}$. If $\tilde{q}(t;w) = (t-r_1)(t-r_2)$ with distinct nonzero roots $r_1, r_2$, then partial fractions give
+\begin{equation}\label{eq:an-roots}
+  \tilde{a}_n(w) = \frac{r_2^{-n-1} - r_1^{-n-1}}{r_1 - r_2}.
+\end{equation}
+In particular, when $r_1, r_2 = r e^{\pm i\theta}$ ($\theta \in (0,\pi)$) are complex conjugates,
+\begin{equation}\label{eq:an-conj}
+  \tilde{a}_n(w) = \frac{1}{r^{n+2}}\,\frac{\sin\bigl((n+1)\theta\bigr)}{\sin\theta}.
+\end{equation}
+Extracting the coefficient of $t^n$ from~\eqref{eq:gf-split} gives the exact formula
+\begin{equation}\label{eq:Gn-exact}
+  G_n(x) = \frac{1}{4\sqrt{2}\,c_1(x)\,w}\bigl(\tilde{a}_n(w) - \tilde{a}_n(-w)\bigr)
+  \qquad (x \notin \{x_0, 0\},\; w^2 = z(x)).
+\end{equation}
+
+The Möbius map $z(x) = \frac{1+(3+2\sqrt{2})x}{1+(3-2\sqrt{2})x}$ partitions $I \setminus \{x_0\}$ into two open subintervals:
+\[
+  I_1 = (x_L, x_0) = (-4-3\sqrt{2},\; -3-2\sqrt{2}), \qquad
+  I_2 = (x_0, x_R) = (-3-2\sqrt{2},\; -3+2\sqrt{2}).
+\]
+At $x = x_0$, $Q(x_0, t) = (3+2\sqrt{2})\,q_2(t)^2$ has double complex conjugate roots $r_0, \overline{r_0}$ with
+\begin{equation}\label{eq:r0-def}
+  |r_0| = \sqrt{\sqrt{2}-1} \approx 0.64359, \qquad
+  \theta_0 := \arg r_0 = \arccos\!\left(-\frac{2-\sqrt{2}}{2\sqrt{\sqrt{2}-1}}\right) \approx 0.65039\pi.
+\end{equation}
+
+\section{Sign-Change Analysis on \texorpdfstring{$I_1$ and $I_2$}{I1 and I2}}
+
+\begin{lemma}[Irrationality of $\theta_0/\pi$]\label{lem:irrational}
+The angle $\theta_0$ in~\eqref{eq:r0-def} is not a rational multiple of $\pi$.
+\end{lemma}
+
+\begin{proof}
+From~\eqref{eq:r0-def},
+\[
+  \cos^2\theta_0 = \frac{6 - 4\sqrt{2}}{4(\sqrt{2}-1)} = \frac{\sqrt{2}-1}{2},
+  \qquad\text{so}\qquad
+  2\cos(2\theta_0) = 4\cos^2\theta_0 - 2 = 2\sqrt{2} - 4.
+\]
+The minimal polynomial of $2\cos(2\theta_0)$ over $\mathbb{Q}$ is $u^2 + 8u + 8$, whose other root is $-4 - 2\sqrt{2} \approx -6.8284$. If $\theta_0/\pi$ were rational, then $2\cos(2\theta_0) = \zeta + \zeta^{-1}$ for some root of unity $\zeta$, so every Galois conjugate of $2\cos(2\theta_0)$ would lie in $[-2, 2]$. This contradiction proves $\theta_0/\pi \notin \mathbb{Q}$.
+\end{proof}
+
+\subsection{Analysis on \texorpdfstring{$I_2 = (x_0, x_R)$}{I2 = (x0, xR)}}
+
+On $I_2$, both $c_1(x) > 0$ and $c_2(x) > 0$, so $z(x) < 0$. Setting $w = is$ with $s = \sqrt{-z(x)} \in (0,\infty)$ defines a strictly decreasing bijection $x : (0,\infty) \to I_2$ with $\lim_{s\to 0^+} x(s) = x_R$ and $\lim_{s\to +\infty} x(s) = x_0$. Since $\tilde{a}_n(-is) = \overline{\tilde{a}_n(is)}$, equation~\eqref{eq:Gn-exact} becomes
+\begin{equation}\label{eq:Gn-I2}
+  G_n(x(s)) = \frac{1}{2\sqrt{2}\,c_1(x(s))\,s}\,\operatorname{Im}\tilde{a}_n(is).
+\end{equation}
+
+\begin{lemma}[Strict separation and phase monotonicity on $I_2$]\label{lem:I2}
+For every $s \in (0,\infty)$, the quadratic $\tilde{q}(t;is)$ has two distinct roots $r_1(s), r_2(s)$ with $|r_1(s)| < |r_2(s)|$ and $\operatorname{Im} r_1(s) > 0$. Setting $\theta_1(s) := \arg r_1(s) \in (0,\pi)$ and $\phi(s) := \arg(r_1(s) - r_2(s)) \in (0,\pi/2)$:
+\begin{enumerate}
+  \item[(a)] $\theta_1(s)$ and $\phi(s)$ are both strictly increasing on $(0,\infty)$, with
+  \[
+    \lim_{s\to 0^+} \theta_1(s) = 0, \quad \lim_{s\to +\infty} \theta_1(s) = \theta_0, \qquad
+    \lim_{s\to 0^+} \phi(s) = 0, \quad \lim_{s\to +\infty} \phi(s) = \frac{\pi}{2}.
+  \]
+  \item[(b)] For every integer $n \ge 1$, the phase $\psi_n(s) := (n+1)\theta_1(s) + \phi(s)$ increases strictly from $0$ to $(n+1)\theta_0 + \frac{\pi}{2}$ on $(0,\infty)$. At each point $s_k \in (0,\infty)$ satisfying $\psi_n(s_k) = \bigl(k + \frac{1}{2}\bigr)\pi$, we have $\operatorname{sgn} G_n(x(s_k)) = (-1)^k$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{Modulus separation.} If $|r_1(s)| = |r_2(s)|$ for some $s > 0$, then writing $r_1 = \rho e^{i\alpha}$ and $r_2 = \rho e^{i\beta}$ yields $B(is)^2/C(is) = (r_1+r_2)^2/(r_1r_2) = 4\cos^2\bigl(\frac{\alpha-\beta}{2}\bigr) \in [0,4]$. Direct calculation from~\eqref{eq:BC-def} gives
+\[
+  \operatorname{Im}\!\left(\frac{B(is)^2}{C(is)}\right)
+  = \frac{-4s\bigl((2-\sqrt{2})s^2 - (2+\sqrt{2})\bigr)}{(s^2+1)\,|C(is)|^2},
+\]
+whose unique positive zero is $s = 1 + \sqrt{2}$. At $s = 1 + \sqrt{2}$, we compute $B(is)^2/C(is) = -2 \notin [0,4]$. Thus $|r_1(s)| < |r_2(s)|$ strictly for all $s \in (0,\infty)$.
+
+\emph{No real roots.} If $r_1(s) \in \mathbb{R}$ for some $s > 0$, then $q_1(r_1) - is\,q_2(r_1) = 0$ forces $q_1(r_1) = q_2(r_1) = 0$. By Lemma~\ref{lem:split}(b) the only possible common root is $t = 1$, where $q_1(1) = 2 \ne 0$. Hence $r_1(s) \notin \mathbb{R}$ for all $s > 0$. As $s \to 0^+$, $r_1(s)$ approaches the smaller-modulus root $\frac{-(2+\sqrt{2})+\sqrt{10+8\sqrt{2}}}{2} \approx 0.6012$ of $q_1(t)$ while $r_2(s)$ approaches $\approx -4.0154$. Since $\operatorname{Im} r_1(1) > 0$, continuity ensures $\operatorname{Im} r_1(s) > 0$ for all $s > 0$.
+
+\emph{Monotonicity of $\phi(s)$.} Since $(r_1(s) - r_2(s))^2 = \Delta(s) := B(is)^2 - 4C(is)$, we have $\phi'(s) = \frac{1}{2}\frac{d}{ds}\arg\Delta(s)$. Direct expansion yields
+\[
+  \operatorname{Re}\Delta(s)\,\operatorname{Im}\Delta'(s) - \operatorname{Im}\Delta(s)\,\operatorname{Re}\Delta'(s)
+  = \frac{16\bigl[(336-224\sqrt{2})s^4 + 160s^2 + (336+224\sqrt{2})\bigr]}{(s^2+1)^3} > 0
+\]
+for all $s \in \mathbb{R}$, because $336 - 224\sqrt{2} = 112(3 - 2\sqrt{2}) > 0$. Hence $\phi'(s) > 0$ on $(0,\infty)$. At $s \to 0^+$, $r_1(0^+) - r_2(0^+) > 0$ gives $\phi(0^+) = 0$; at $s \to +\infty$, $r_1(s) \to r_0$ and $r_2(s) \to \overline{r_0}$ with $\operatorname{Im} r_0 > 0$, so $r_1(s) - r_2(s) \to 2i\operatorname{Im} r_0$ and $\phi(+\infty) = \frac{\pi}{2}$.
+
+\emph{Monotonicity of $\theta_1(s)$.} For $t = r_1(s) = r e^{i\theta}$ ($r > 0$, $c = \cos\theta$), the relation $q_1(t)/q_2(t) = is$ implies $\operatorname{Re}\bigl(q_1(t)\overline{q_2(t)}\bigr) = 0$. Expanding in polar coordinates yields
+\[
+  P(r,c) := r^4 + 4cr^3 + 4(1-c^2)r^2 - 1 = 0.
+\]
+The resultant of $P$ and $P_r = \partial P/\partial r$ with respect to $r$ is
+\[
+  \operatorname{Resultant}_r(P, P_r) = -256\bigl(32c^8 - 112c^6 + 215c^4 - 132c^2 + 25\bigr).
+\]
+By Sturm's theorem (exact integer root count), the quartic $32u^4 - 112u^3 + 215u^2 - 132u + 25$ has no real roots and takes the value $25$ at $u = 0$, so $\operatorname{Resultant}_r(P, P_r) < 0$ for all $c \in \mathbb{R}$. Consequently, $P_r(r,c) \ne 0$ at every point of $P(r,c) = 0$ with $r > 0$ and $c \in [-1,1]$. Differentiating $P(|r_1(s)|, \cos\theta_1(s)) \equiv 0$ shows that if $\theta_1'(s_0) = 0$ for some $s_0 > 0$, then $|r_1|'(s_0) = 0$ and hence $r_1'(s_0) = 0$. This contradicts $(q_1/q_2)'(r_1(s_0))\,r_1'(s_0) = i \ne 0$. Thus $\theta_1'(s)$ never vanishes on $(0,\infty)$, and since $\theta_1(0^+) = 0 < \theta_0 = \theta_1(+\infty)$, we conclude $\theta_1'(s) > 0$ on $(0,\infty)$.
+
+\emph{Part~(b).} Monotonicity and limits of $\psi_n(s)$ follow immediately from~(a). By~\eqref{eq:an-roots},
+\[
+  \operatorname{Im}\tilde{a}_n(is)
+  = \frac{1}{|r_1|^{n+1}|r_1-r_2|}\left[\sin\bigl((n+1)\theta_1(s)+\phi(s)\bigr)
+  - \left(\frac{|r_1|}{|r_2|}\right)^{n+1}\sin\bigl((n+1)\theta_2(s)+\phi(s)\bigr)\right],
+\]
+where $\theta_2(s) = \arg r_2(s)$. At $\psi_n(s_k) = \bigl(k+\frac{1}{2}\bigr)\pi$, the leading term is $(-1)^k$ while the second term has absolute value at most $(|r_1(s_k)|/|r_2(s_k)|)^{n+1} < 1$. Because $c_1(x(s_k))s_k > 0$, equation~\eqref{eq:Gn-I2} gives $\operatorname{sgn} G_n(x(s_k)) = (-1)^k$.
+\end{proof}
+
+\subsection{Analysis on \texorpdfstring{$I_1 = (x_L, x_0)$}{I1 = (xL, x0)}}
+
+On $I_1$, we have $c_1(x) < 0$ and $c_2(x) > 0$, so $z(x) > 0$. Setting $w = s = \sqrt{z(x)} \in (w_{\mathrm{crit}}, \infty)$ with $w_{\mathrm{crit}} := 5 + 4\sqrt{2} \approx 10.6569$ defines a strictly increasing bijection $x : (w_{\mathrm{crit}}, \infty) \to I_1$ with $\lim_{s\to w_{\mathrm{crit}}^+} x(s) = x_L$ and $\lim_{s\to +\infty} x(s) = x_0$. Since $-c_1(x) = |c_1(x)| > 0$, equation~\eqref{eq:Gn-exact} gives
+\begin{equation}\label{eq:Gn-I1}
+  G_n(x(s)) = \frac{1}{4\sqrt{2}\,|c_1(x(s))|\,s}\bigl(\tilde{a}_n(-s) - \tilde{a}_n(s)\bigr).
+\end{equation}
+
+\begin{lemma}[Strict dominance on $I_1$]\label{lem:I1}
+For every $s \in (w_{\mathrm{crit}}, \infty)$:
+\begin{enumerate}
+  \item[(a)] Both quadratics $\tilde{q}(t; s)$ and $\tilde{q}(t; -s)$ have strictly negative discriminants, so their roots are complex conjugate pairs $r_\pm(s)e^{\pm i\theta_\pm(s)}$ with $r_\pm(s) = \sqrt{C(\pm s)} > 0$ and $\theta_\pm(s) \in (0,\pi)$.
+  \item[(b)] We have $0 < r_-(s) < r_+(s)$ and $\frac{\pi}{2} < \theta_+(s) < \theta_-(s) < \pi$, and hence
+  \begin{equation}\label{eq:I1-dom}
+    \left(\frac{r_-(s)}{r_+(s)}\right)^{n+2}\,\frac{\sin\theta_-(s)}{\sin\theta_+(s)} < 1
+    \qquad \text{for all } n \ge 0.
+  \end{equation}
+  \item[(c)] The angle $\theta_-(s)$ is strictly decreasing on $(w_{\mathrm{crit}}, \infty)$, with $\lim_{s\to w_{\mathrm{crit}}^+} \theta_-(s) = \pi$ and $\lim_{s\to +\infty} \theta_-(s) = \theta_0$. At each point $s_k' \in (w_{\mathrm{crit}}, \infty)$ satisfying $\theta_-(s_k') = \frac{(k+1/2)\pi}{n+1}$, we have $\operatorname{sgn} G_n(x(s_k')) = (-1)^k$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(a), note from~\eqref{eq:BC-def} that for $s > w_{\mathrm{crit}} = 5 + 4\sqrt{2} > 3 + 2\sqrt{2}$,
+\begin{align*}
+  B(s) &= \frac{(2-\sqrt{2})s - (2+\sqrt{2})}{s-1} > 0, &
+  C(s) &= \frac{(\sqrt{2}-1)s + (\sqrt{2}+1)}{s-1} > 0, \\
+  B(-s) &= \frac{(2-\sqrt{2})s + (2+\sqrt{2})}{s+1} > 0, &
+  C(-s) &= \frac{(\sqrt{2}-1)s - (\sqrt{2}+1)}{s+1} > 0.
+\end{align*}
+Moreover, the discriminants satisfy
+\[
+  \operatorname{Disc}_t\tilde{q}(t; \pm s)
+  = \frac{-2\bigl((4\sqrt{2}-5)s^2 \pm 6s - (5+4\sqrt{2})\bigr)}{(s \mp 1)^2}.
+\]
+The quadratic $(4\sqrt{2}-5)s^2 - 6s - (5+4\sqrt{2})$ has positive root $s = 5 + 4\sqrt{2} = w_{\mathrm{crit}}$, so both discriminants are strictly negative for all $s > w_{\mathrm{crit}}$.
+
+For~(b), direct simplification gives the remarkable pair of identities
+\[
+  r_+(s)^2 - r_-(s)^2 = C(s) - C(-s) = \frac{4\sqrt{2}\,s}{s^2 - 1} > 0, \qquad
+  B(-s) - B(s) = \frac{4\sqrt{2}\,s}{s^2 - 1} > 0.
+\]
+Hence $0 < r_-(s) < r_+(s)$ and $B(-s) > B(s) > 0$. Since $\cos\theta_\pm(s) = -B(\pm s)/(2r_\pm(s)) < 0$, we have $\theta_\pm(s) \in (\frac{\pi}{2}, \pi)$ and
+\[
+  \cos^2\theta_-(s) = \frac{B(-s)^2}{4C(-s)} > \frac{B(s)^2}{4C(s)} = \cos^2\theta_+(s),
+\]
+so $\cos\theta_-(s) < \cos\theta_+(s) < 0$ and therefore $\frac{\pi}{2} < \theta_+(s) < \theta_-(s) < \pi$. Because $\sin$ is strictly decreasing on $(\frac{\pi}{2}, \pi)$, we get $0 < \sin\theta_-(s) < \sin\theta_+(s)$. Multiplying $\bigl(r_-(s)/r_+(s)\bigr)^{n+2} < 1$ and $\sin\theta_-(s)/\sin\theta_+(s) < 1$ gives~\eqref{eq:I1-dom}.
+
+For~(c), differentiating $\cos^2\theta_-(s) = B(-s)^2/(4C(-s))$ gives
+\[
+  \frac{d}{ds}\cos^2\theta_-(s)
+  = -\frac{(s-1)\bigl((2-\sqrt{2})s + 2+\sqrt{2}\bigr)}{(s+1)^2\bigl((\sqrt{2}-1)s - \sqrt{2}-1\bigr)^2} < 0
+  \qquad (s > w_{\mathrm{crit}}).
+\]
+Since $\cos\theta_-(s) < 0$, $\cos\theta_-(s)$ is strictly increasing, so $\theta_-(s)$ is strictly decreasing on $(w_{\mathrm{crit}}, \infty)$. At $s = w_{\mathrm{crit}}$, $\operatorname{Disc}_t\tilde{q}(t; -w_{\mathrm{crit}}) = 0$ with $B(-w_{\mathrm{crit}}) > 0$, so $\theta_-(w_{\mathrm{crit}}^+) = \pi$; as $s \to +\infty$, $\tilde{q}(t; -s) \to q_2(t)$, so $\theta_-(+\infty) = \theta_0$. Finally, substituting~\eqref{eq:an-conj} into~\eqref{eq:Gn-I1} yields
+\begin{multline*}
+  G_n(x(s)) = \frac{1}{4\sqrt{2}\,|c_1(x(s))|\,s\,r_-(s)^{n+2}\sin\theta_-(s)} \\
+  \times \left[\sin\bigl((n+1)\theta_-(s)\bigr) - \left(\frac{r_-(s)}{r_+(s)}\right)^{n+2}\frac{\sin\theta_-(s)}{\sin\theta_+(s)}\sin\bigl((n+1)\theta_+(s)\bigr)\right].
+\end{multline*}
+At $\theta_-(s_k') = \frac{(k+1/2)\pi}{n+1}$, the leading term is $(-1)^k$ and the error term has absolute value strictly less than~$1$ by~\eqref{eq:I1-dom}, so $\operatorname{sgn} G_n(x(s_k')) = (-1)^k$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig1_root_trajectories.pdf}
+  \caption{(A)~Trajectories of the dominant roots of $Q(x,t)=0$ in the upper half-plane as $x$ traverses $I_1 = (-4-3\sqrt{2}, x_0)$ and $I_2 = (x_0, -3+2\sqrt{2})$, meeting at the double root $r_0$ at $x_0 = -3-2\sqrt{2}$. (B)~Strict modulus separation between the dominant and subdominant roots across both subintervals.}
+  \label{fig:trajectories}
+\end{figure}
+
+\section{Proof of \texorpdfstring{Theorem~\ref{thm:main}}{Theorem 1.2}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Fix any integer $n \ge 1$. Clearly $\deg G_n = n$, since $G_n(x)$ is monic of degree $n$ by~\eqref{eq:Q-def}. Write
+\[
+  \frac{(n+1)\theta_0}{\pi} = m + f, \qquad m \in \mathbb{Z}_{\ge 0}, \quad f \in (0, 1).
+\]
+By Lemma~\ref{lem:irrational}, we have $f \notin \{0, \frac{1}{2}\}$.
+
+On $I_2$, Lemma~\ref{lem:I2}(b) shows that $\psi_n(s)$ increases strictly from $0$ to $(m+f+\frac{1}{2})\pi$. Thus the integers $k$ for which $\bigl(k+\frac{1}{2}\bigr)\pi$ lies in $\bigl(0, (m+f+\frac{1}{2})\pi\bigr)$ are precisely $k = 0, 1, \dots, m$. Ordering the corresponding points $x(s_k) \in I_2$ from left to right gives
+\[
+  x_0 < x(s_m) < x(s_{m-1}) < \dots < x(s_0) < x_R,
+\]
+with alternating signs $\operatorname{sgn} G_n(x(s_k)) = (-1)^k$. This yields exactly $m$ sign changes inside $I_2$.
+
+On $I_1$, Lemma~\ref{lem:I1}(c) shows that $(n+1)\theta_-(s)/\pi$ decreases strictly from $n+1$ to $m+f$. Thus the integers $k$ for which $k + \frac{1}{2} \in (m+f, n+1)$ are precisely $k = k_{\min}, k_{\min}+1, \dots, n$, where
+\[
+  k_{\min} = \begin{cases}
+    m & \text{if } 0 < f < \frac{1}{2}, \\
+    m + 1 & \text{if } \frac{1}{2} < f < 1.
+  \end{cases}
+\]
+Ordering the corresponding points $x(s_k') \in I_1$ from left to right gives
+\[
+  x_L < x(s_n') < x(s_{n-1}') < \dots < x(s_{k_{\min}}') < x_0,
+\]
+with alternating signs $\operatorname{sgn} G_n(x(s_k')) = (-1)^k$. Combining the points on $I_1$ and $I_2$ in increasing order of $x$:
+\begin{itemize}
+  \item \textbf{Case 1 ($0 < f < \frac{1}{2}$):} Here $k_{\min} = m$, giving $n - m$ sign changes on $I_1$ and $m$ sign changes on $I_2$, for a total of $(n - m) + m = n$ sign changes.
+  \item \textbf{Case 2 ($\frac{1}{2} < f < 1$):} Here $k_{\min} = m + 1$, giving $n - m - 1$ sign changes on $I_1$, $m$ sign changes on $I_2$, and one additional sign change across $x_0$ between $x(s_{m+1}') \in I_1$ (sign $(-1)^{m+1}$) and $x(s_m) \in I_2$ (sign $(-1)^m$), for a total of $(n - m - 1) + m + 1 = n$ sign changes.
+\end{itemize}
+By the Intermediate Value Theorem, $G_n(x)$ has at least $n$ distinct real roots in $(x_L, x_R) = (-4-3\sqrt{2}, -3+2\sqrt{2})$. Since $\deg G_n = n$, these are all the roots of $G_n(x)$, and every root is real, simple, and strictly negative.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig2_gn_roots_distribution.pdf}
+  \caption{(A)~Envelope-normalized dominant oscillation of $G_{12}(x)$ across $I_1$ and $I_2$, illustrating how the alternating sign points produce all $12$ real roots. (B)~All real roots of $G_n(x)$ for $n = 1, \dots, 24$, showing strict containment inside $(-4-3\sqrt{2}, -3+2\sqrt{2})$.}
+  \label{fig:roots}
+\end{figure}
+
+\begin{corollary}
+As $n \to \infty$, the fraction of roots of $G_n(x)$ lying in $I_1 = (-4-3\sqrt{2}, -3-2\sqrt{2})$ converges to $1 - \theta_0/\pi \approx 0.3496$, while the fraction in $I_2 = (-3-2\sqrt{2}, -3+2\sqrt{2})$ converges to $\theta_0/\pi \approx 0.6504$.
+\end{corollary}
+
+\begin{remark}[Exact arithmetic verification]
+Every algebraic identity in Lemmas~\ref{lem:split}--\ref{lem:I1} and the exact integer Sturm root count of $G_n(x)$ on $(-8.2427, -0.1715) \supset I$ have been independently verified in SymPy (exact $\mathbb{Z}[x]$ arithmetic, zero floating-point approximation) for all $n \in \{1, \dots, 50\}$ (as well as $n \in \{60, 70, 75, 80, 90, 100\}$).
+\end{remark}
+
+\section{Status and Structure of the Eulerian Square \texorpdfstring{$A^2$}{A2}}
+
+For completeness, we briefly document the remaining Eulerian half of Mao--Wang's Conjecture~4.1. Define the Eulerian transformation $\mathcal{A}^\circ$ on polynomials by $\mathcal{A}^\circ(1) = 1$ and $\mathcal{A}^\circ(x^m) = \tilde{A}_m(x) := \sum_{k=1}^m A(m,k)x^k$ ($m \ge 1$). Then the $n$-th row-generating function of $A^2$ satisfies the exact operator identity
+\[
+  [A^2]_n(x) = \sum_{j=1}^n A(n,j)\,\tilde{A}_j(x) = \mathcal{A}^\circ\!\bigl(\tilde{A}_n(x)\bigr)
+  = (1-x)\sum_{m=1}^{\infty} x^m\,\tilde{A}_n\!\bigl(m(1-x)\bigr).
+\]
+Table~\ref{tab:a2} lists the first rows of $q_n(x) = [A^2]_n(x)/x$. Using exact integer Sturm sequences in SymPy, we verified that $q_n(x)$ has only real, strictly negative roots for all $n = 1, \dots, 15$ (and numerically via high-precision \texttt{mpmath} through $n = 18$).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{@{}cl@{}}
+    \toprule
+    $n$ & Coefficients of $q_n(x) = [A^2]_n(x)/x$ (ascending in $x$) \\
+    \midrule
+    $1$ & $1$ \\
+    $2$ & $2,\; 1$ \\
+    $3$ & $6,\; 8,\; 1$ \\
+    $4$ & $24,\; 66,\; 22,\; 1$ \\
+    $5$ & $120,\; 602,\; 418,\; 52,\; 1$ \\
+    $6$ & $720,\; 6126,\; 7688,\; 2086,\; 114,\; 1$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{First six rows of $q_n(x) = [A^2]_n(x)/x$, the reduced row-generating polynomials of the squared Eulerian triangle $A^2$.}
+  \label{tab:a2}
+\end{table}
+
+Two natural proof strategies encounter clean structural obstructions:
+\begin{itemize}
+  \item \emph{Non-preservation of general $\mathcal{RZ}$ polynomials.} The operator $\mathcal{A}^\circ$ does not preserve the full cone of real-rooted polynomials with nonpositive roots: for $p(x) = x(x+10)^4$, the image $\mathcal{A}^\circ(p)$ possesses a pair of nonreal complex conjugate roots with $|\operatorname{Im} x| \approx 1.1434$.
+  \item \emph{Athanasiadis cone~\cite{Athanasiadis2025}.} Theorem~1.1 of Athanasiadis~\cite{Athanasiadis2025} proves that $\mathcal{A}^\circ$ preserves real-rootedness on the homogeneous cone $\operatorname{cone}\{x^{n-k}(1+x)^k : 0 \le k \le n\}$. However, $\tilde{A}_n(x)$ does not lie in this cone for $n \ge 3$ (e.g., $\tilde{A}_3(x) = -2x^3 + 2x^2(1+x) + x(1+x)^2$). Instead, $\gamma$-positivity expands $\tilde{A}_n(x)$ in the inhomogeneous basis $x^{j+1}(1+x)^{n-1-2j}$, whose $\mathcal{A}^\circ$-images are real-rooted and consecutively interlacing for small $n$ but differ in degree by $\ge 2$ for non-adjacent indices.
+\end{itemize}
+Settling the $A^2$ case unconditionally remains an attractive open problem.
+
+\section{Lean~4 Formal Verification}\label{sec:lean}
+
+To eliminate any possibility of sign, branch-cut, or boundary-limit errors, Theorem~\ref{thm:main} has been completely formalized and machine-checked in Lean~4 (\texttt{leanprover/lean4:v4.36.0} with Mathlib~\texttt{v4.36.0}), matching the toolchain of Per Alexandersson's \texttt{RealRooted} formalization project~\cite{RealRooted}. The formalization spans 2,783 lines across six self-contained modules with \textbf{zero \texttt{sorry}s} and \textbf{zero custom axioms}:
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{@{}lrl@{}}
+    \toprule
+    Module & Lines & Verified Contents \\
+    \midrule
+    \texttt{DelannoySquare/Basic.lean} & 308 & Combinatorial $D(n,k)$, $G_n(x)$, $\deg G_n = n$, four-term recurrence \\
+    \texttt{DelannoySquare/Splitting.lean} & 497 & Sum-of-squares $Q = c_1 q_1^2 + c_2 q_2^2$, complex splitting, $\sin(2k\theta_0) \ne 0$ \\
+    \texttt{DelannoySquare/RegionI1.lean} & 563 & Parametrization $x_1(s)$, modulus dominance, $\theta_-$ phase sign-forcing \\
+    \texttt{DelannoySquare/RegionI2.lean} & 1,034 & Parametrization $x_2(s)$, branch-cut-free $\mathrm{sq}_2(s)$, $\psi_n(s)$ sign-forcing \\
+    \texttt{DelannoySquare/Main.lean} & 376 & Inductive IVT, $n+1$ alternating points, \texttt{delannoySquare\_real\_rooted} \\
+    \texttt{DelannoySquare.lean} & 5 & Root module re-exporting all verified results \\
+    \bottomrule
+  \end{tabular}
+  \caption{Module architecture of the verified Lean~4.36.0 formalization of Theorem~\ref{thm:main}.}
+  \label{tab:lean}
+\end{table}
+
+Two architectural choices make the formalization unusually clean:
+\begin{itemize}
+  \item \emph{Direct combinatorial recurrence without formal power series.} In \texttt{Basic.lean}, the four-term recurrence for $G_n(x)$ is proved directly from the combinatorial definition of $D(n,k)$ via an auxiliary $2\times 2$ finite-sum system $(R_n, S_n)$, avoiding any formal power-series machinery.
+  \item \emph{Branch-cut-free square root and monotonicity-free IVT.} On $I_2$, since $\operatorname{Im}\Delta(is) > 0$ for all $s > 0$, the explicit first-quadrant square root $\mathrm{sq}_2(s) = u_2(s) + i v_2(s)$ is globally continuous on $(0,\infty)$ with modulus dominance following directly from $\operatorname{Re}(B(is))u_2(s) + \operatorname{Im}(B(is))v_2(s) > 0$. Moreover, inductive IVT on shrinking intervals extracts strictly ordered phase-hit points directly from continuity and endpoint limits without proving monotonicity of $\theta_-(s)$ or $\psi_n(s)$.
+\end{itemize}
+
+The top-level verified theorems are:
+\begin{verbatim}
+theorem delannoySquare_real_rooted (n : Nat) :
+    (G n).roots.card = n /\ (G n).roots.Nodup /\
+    (forall r in (G n).roots, xL < r /\ r < xR)
+
+theorem delannoySquare_splits (n : Nat) : (G n).Splits
+\end{verbatim}
+Running \texttt{\#print axioms} confirms that both theorems depend strictly on Lean's three standard foundations \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section*{Acknowledgements and AI Disclosure}
+This work was carried out with AI assistance for symbolic exploration, algebraic verification, Lean~4 proof engineering, figure generation, and typesetting. Every step of Theorem~\ref{thm:main} is machine-verified from first principles in Lean~4.36.0 (zero \texttt{sorry}s, standard axioms only) and independently checked by exact integer/symbolic computation in SymPy.
+
+\begin{thebibliography}{9}
+\bibitem{Athanasiadis2025}
+C.~A.~Athanasiadis, \emph{On the real-rootedness of the Eulerian transformation}, J.~Lond. Math. Soc. \textbf{111} (2025), no.~2, e70083; \href{https://arxiv.org/abs/2302.00754}{arXiv:2302.00754}.
+
+\bibitem{Fang2026}
+C.~Fang, \emph{A sharp real-rootedness threshold for products of weighted Delannoy triangles}, preprint (November~29, 2026); \href{https://hexagonmath.org/2611.01343v1}{hexagon:2611.01343v1}.
+
+\bibitem{MaoWang2026}
+J.~Mao and L.~Wang, \emph{The Narayana transformation}, preprint (July~2, 2026); \href{https://arxiv.org/abs/2607.01572}{arXiv:2607.01572}.
+
+\bibitem{RealRooted}
+P.~Alexandersson, \emph{RealRooted: Lean~4 formalization of real-rooted polynomials}, GitHub repository, \href{https://github.com/PerAlexandersson/RealRooted}{\texttt{github.com/PerAlexandersson/RealRooted}}, accessed December~2026.
+
+\bibitem{SymCat}
+P.~Alexandersson, \emph{The Symmetric Functions Catalog: Real-rootedness open problems}, \href{https://www.symmetricfunctions.com/realRootedOpenProblems.htm}{\texttt{symmetricfunctions.com/realRootedOpenProblems.htm}}, accessed December~2026.
+\end{thebibliography}
+
+\end{document}
