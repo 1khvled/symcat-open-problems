@@ -2,7 +2,7 @@
 
 **An elementary sum-of-squares proof and complete, sorry-free Lean 4 formalization of the Delannoy half of Mao–Wang (2026) Conjecture 4.1 (`conj:eulerianDelannoySquares`).**
 
-- **Author:** Khaled Abdelli (Faculty of Medicine, Université Batna 2, Batna, Algeria)
+- **Author:** Khaled Abdelli
 - **Zenodo Preprint (DOI):** [10.5281/zenodo.25539380](https://zenodo.org/records/25539380)
 - **Target Problem:** Mao & Wang (2026, Conjecture 4.1, [arXiv:2607.01572](https://arxiv.org/abs/2607.01572)); listed on Per Alexandersson's [Symmetric Functions Catalog](https://www.symmetricfunctions.com/realRootedOpenProblems.htm) as `conj:eulerianDelannoySquares`
 - **Lean 4 Toolchain:** `leanprover/lean4:v4.36.0` + Mathlib `v4.36.0` (matching [`PerAlexandersson/RealRooted`](https://github.com/PerAlexandersson/RealRooted))
